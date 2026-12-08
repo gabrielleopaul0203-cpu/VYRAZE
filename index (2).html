@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0d0f12">
+<title>Vyraze — monde ouvert</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112..125,600..900&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script>/* v34b : mode tactile dès l'écran d'accueil */try{if(("ontouchstart" in window)||navigator.maxTouchPoints>0||(window.matchMedia&&matchMedia("(pointer:coarse)").matches))document.body.classList.add("touch")}catch(e){}</script>
+<canvas id="c"></canvas>
+
+<div id="start">
+  <div class="st-bg" aria-hidden="true"></div>
+  <div class="st-veil" aria-hidden="true"></div>
+  <div class="st-main">
+    <div class="st-top"><span><b>Vyraze</b> · monde ouvert</span><button class="st-new" type="button" data-p="news">Nouveautés v64</button></div>
+    <div class="st-hero">
+      <h1 class="title" aria-label="Vyraze"><span class="ttl">VYRAZE</span><em class="ttl-tag">La ville est à toi</em></h1>
+      <p class="sub">Une grande ville, sa banlieue, une côte et des montagnes. Ton studio t'attend au centre-ville, ta voiture est garée devant. À toi de choisir : livraisons, courses, ou les coups de Mado, Sacha, Yanis et Karim.</p>
+      <div class="st-cta"><button id="go" disabled style="--p:0%">Prendre le volant</button><button class="st-ghost" type="button" data-p="online">En ligne</button><button class="st-ghost" type="button" data-p="saves">Carrières</button><button class="st-ghost" type="button" data-p="keys">Commandes</button></div>
+      <p class="st-who" id="st-who"></p>
+      <p class="st-ev" id="st-ev"></p>
+      <button type="button" class="st-load" id="st-load" hidden>Tu as un fichier de sauvegarde ? Le charger</button>
+      <div id="loading">Génération de la ville…</div>
+    </div>
+    <div class="st-foot">
+      <div class="st-cap"><span>Filmé dans le jeu</span><b id="st-cap">Centre-ville · 9 h 18</b><div class="st-segs" id="st-segs"></div></div>
+    </div>
+  </div>
+  <div class="st-panel" id="st-online" role="dialog" aria-label="En ligne"><button class="x" type="button" aria-label="Fermer">✕</button><h2>Jouer en ligne</h2>
+    <div id="on-start"></div>
+  </div>
+  <div class="st-panel" id="st-saves" role="dialog" aria-label="Carrières"><button class="x" type="button" aria-label="Fermer">✕</button><h2>Carrières</h2>
+    <p class="sv-intro">Chaque carrière est un personnage, avec son argent, ses voitures, ses armes et l'endroit exact où tu l'as laissé. Choisis-en une, puis « Continuer ».</p>
+    <div id="sv-start"></div>
+  </div>
+  <div class="st-panel" id="st-keys" role="dialog" aria-label="Commandes"><button class="x" type="button" aria-label="Fermer">✕</button><h2>Commandes</h2>
+    <div class="keys">
+      <b>Z Q S D / W A S D / flèches</b><span>Conduire · marcher</span>
+      <b>Espace</b><span>Frein à main</span>
+      <b>S à l'arrêt</b><span>Marche arrière</span>
+      <b>C</b><span>Changer de caméra</span>
+      <b>F</b><span>Descendre / monter</span>
+      <b>E</b><span>Action : mission (cercle lumineux), entrer, acheter</span>
+      <b>N</b><span>Nitro (si installé au garage)</span>
+      <b>Clic gauche / G · clic droit / R · Q</b><span>À pied : tirer au viseur · viser (zoom) · changer d'arme. En voiture : G ou clic droit, visée automatique</span>
+      <b>H</b><span>Klaxon</span>
+      <b>Souris (glisser)</b><span>Regarder autour</span>
+      <b>M</b><span>Carte et destination GPS</span>
+      <b>T · O · Échap</b><span>Heure +1 h · météo · menu</span>
+      <b>B · J</b><span>Mode photo · clip vidéo (à partager)</span>
+    </div>
+    <p class="touchhelp">Tourne le volant avec le doigt, appuie sur les pédales à droite. Glisse sur l'écran pour regarder autour. Touche la minicarte pour ouvrir la carte et choisir une destination. Les losanges orange marquent les bâtiments où tu peux entrer.</p>
+  </div>
+  <div class="st-panel" id="st-news" role="dialog" aria-label="Nouveautés"><button class="x" type="button" aria-label="Fermer">✕</button><h2>Nouveautés</h2>
+    <ul class="st-news">
+      <li><b>Défis du jour</b> (menu → Défis du jour) : 3 défis qui changent chaque jour, récompensés, et une série 🔥 de jours d'affilée qui augmente tes gains.</li>
+      <li><b>Classements en ligne</b> (menu → Classements) : circuit Vyraze, plus grosse fortune, plus longue poursuite, série de défis. Monde ou entre amis (compte nécessaire).</li>
+      <li><b>Circuit Vyraze</b> : un contre-la-montre près du centre-ville (lettre V cyan), le même tracé pour tout le monde.</li>
+      <li><b>Événement de la semaine</b> : orage, course de nuit, chasse à la prime ou double XP, un nouveau chaque lundi.</li>
+      <li><b>Clips et photos</b> : bouton ● Clip (ou J) pour une vidéo verticale prête pour TikTok, 📷 Photo (ou B) pour un mode photo avec filtres.</li>
+      <li><b>Nouvelle intro</b> : une nouvelle carrière commence par une course-poursuite avec la police. <b>Lien d'invitation</b> : ton ami arrive directement dans ta partie, bonus pour vous deux.</li>
+      <li><b>Comptes joueur</b> (Carrières → Mon compte) : crée un compte avec e-mail + mot de passe et un pseudo unique ; carrières, réglages et amis retrouvés sur tous tes appareils. Mot de passe oublié : code par e-mail. Amis : ajoute-les par pseudo et rejoins leur partie en un clic.</li>
+      <li><b>Immeubles en vraies façades 3D</b> (pièces scannées Poly Haven, CC0) dans presque toute la ville et à Port-Azur, plus seulement à l'est. Correction : certains immeubles apparaissaient en bloc noir (surtout sur iPad).</li>
+      <li><b>Image plus réaliste de jour :</b> couleurs de photo (ciel, herbe, trottoirs), exposition corrigée, murs patinés, plus de sol miroir par temps sec ni de franges colorées, ombres plus fines.</li>
+      <li><b>Le jeu s'appelle maintenant Vyraze</b>, avec une nouvelle cover. Tes carrières et tes fichiers de sauvegarde sont gardés.</li>
+      <li><b>10 nouvelles missions à plusieurs</b> (13 en tout) : colis à ramasser, filature, défense du garage, livraisons chrono, évasion avec la police, escorte d'un fourgon, docks, interception, ravitaillement et le coup final. Chaque mission réussie débloque la suivante.</li>
+      <li><b>Monuments et quartiers :</b> 5 monuments (Arche du Centenaire, Tour de l'Horloge à l'heure du jeu, Kiosque à musique, Obélisque des Navigateurs, La Vague) sur des places dallées bordées de cafés, éclairés la nuit ; nom du quartier affiché en y entrant ; tout est sur la grande carte.</li>
+      <li><b>Groupes en ligne :</b> invite tes potes dans ton groupe (En ligne → Inviter), lance une des 3 missions à plusieurs ; le chef valide les étapes, chacun touche la récompense. Cinématique d'intro et de fin (Espace pour passer).</li>
+      <li><b>Vêtements :</b> 18 articles (t-shirts, manteaux, robes, shorts, jupes, bottines, écharpes, sacs…) en plusieurs couleurs, essayés sur toi avant l'achat ; garde-robe et tenues enregistrées.</li>
+      <li><b>Chez toi :</b> touche K pour aménager : meubles à poser, déplacer, tourner, et style de décoration. Menu → Logement pour tes biens.</li>
+      <li><b>Concessions :</b> entre dans le showroom, tourne autour des voitures, zoome, change la peinture en direct, ajoute des options d'usine et repars au volant.</li>
+      <li><b>Nourriture :</b> cafés, restaurants et supérettes : va au comptoir pour commander. Manger rend de la vie, calme la faim et donne des bonus (café, boisson énergisante, bon repas). H pour manger, I pour ton sac.</li>
+      <li><b>Ton personnage :</b> prénom, nom, apparence, tenue et pseudo en ligne, à la création d'une carrière (ou Carrières → Modifier mon personnage).</li>
+      <li><b>Sauvegarde par e-mail :</b> Carrières → tape ton adresse, reçois un code : ta partie est gardée en ligne. En rouvrant le jeu, même e-mail = tout revient.</li>
+      <li><b>Mes voitures :</b> toutes tes voitures sur la carte (la principale cerclée d'or), elles restent où tu les gares même après avoir fermé le jeu. Menu → Mes voitures pour le GPS.</li>
+      <li><b>Inventaire d'armes :</b> touche I (ou bouton « Armes » sur iPad) : tes armes par famille, munitions, équipements, arme en main.</li>
+      <li><b>En ligne, passager :</b> approche-toi de la voiture d'un pote arrêtée et appuie sur E pour monter avec lui (tu peux tirer par la fenêtre).</li>
+      <li><b>Rendu ultra réaliste :</b> reflets sur la chaussée mouillée, flou de mouvement, rayons de soleil, image plus nette et étalonnage « caméra ». Paramètres → Graphismes.</li>
+      <li><b>Sauvegarde dans un fichier :</b> Menu → Carrières → « Enregistrer dans un fichier ». Le jeu te le propose tout seul toutes les 15 min et à chaque niveau. Sur iPad, choisis « Enregistrer dans Fichiers » ; tu le recharges dans n'importe quelle version.</li>
+      <li><b>Mode en ligne :</b> crée une partie et donne le code (ou le QR code) à tes potes, jusqu'à 8 joueurs. Vous vous voyez à pied et en voiture, vous pouvez discuter (Entrée), vous tirer dessus et faire les missions en équipe. Marche aussi avec le fichier téléchargé (pair-à-pair).</li>
+      <li><b>Sauvegarde de carrière :</b> tu reprends exactement où tu t'étais arrêté (commissariat, hôpital, au volant, dans un magasin…), avec ta voiture abîmée, ta vie et tes munitions. Plusieurs personnages possibles, sauvegarde en ligne liée à ton compte.</li>
+      <li><b>Armureries ouvertes partout :</b> 21 armes (pistolets, mitraillettes, fusils, lourdes et explosifs, couteau et batte), gilets pare-balles, silencieux, lunettes, chargeurs, et un stand de tir au fond.</li>
+      <li><b>Boîtes de nuit sur la carte</b>, avec ouvert/fermé (22 h – 6 h).</li>
+      <li><b>Vie et endurance :</b> le sprint s'épuise, il faut reprendre son souffle.</li>
+      <li><b>Moteurs plus graves :</b> V12 atmosphérique pour ta Saetta, un son propre à chaque modèle.</li>
+      <li><b>Nouveaux paramètres :</b> graphismes, son, commandes et affichage.</li>
+    </ul>
+    <p style="margin:16px 0 0;font-size:14px"><a href="https://claude.ai/artifact/4tgGasBfbYXLHTGv6ZaMef" target="_blank" rel="noopener" style="color:var(--ink2);font-weight:700">Page de présentation du jeu →</a></p>
+  </div>
+</div>
+
+<script src="assets/clips.js"></script>
+<script>/* v46 : écran d'accueil : scènes filmées dans le jeu (vidéos à côté de la page ; sinon images fixes animées) */
+(function () {
+  var C = window.__CLIPS, st = document.getElementById('start'); if (!st) return;
+  var bg = st.querySelector('.st-bg'), segs = document.getElementById('st-segs'), cap = document.getElementById('st-cap');
+  // panneaux
+  st.querySelectorAll('[data-p]').forEach(function (b) { b.addEventListener('click', function () { var id = 'st-' + b.getAttribute('data-p'), el = document.getElementById(id); st.querySelectorAll('.st-panel').forEach(function (q) { if (q !== el) q.classList.remove('open'); }); el.classList.toggle('open'); }); });
+  st.querySelectorAll('.st-panel .x').forEach(function (b) { b.addEventListener('click', function () { b.parentNode.classList.remove('open'); }); });
+  if (!C.length) return;
+  var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var imgs = C.map(function (c) { var d = document.createElement('div'); d.className = 'st-img'; d.style.backgroundImage = 'url(' + c.poster + ')'; bg.appendChild(d); return d; });
+  var V = [0, 1].map(function () { var v = document.createElement('video'); v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto'; bg.appendChild(v); return v; });
+  var vidOK = !reduce && !/^file:/.test(location.protocol), cur = -1, vi = 0, timer = null, stopped = false;
+  var btns = C.map(function (c, k) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', c.cap); b.innerHTML = '<i></i>'; b.style.setProperty('--d', (c.dur || 4.5) + 's'); b.onclick = function () { show(k); }; segs.appendChild(b); return b; });
+  function next() { show((cur + 1) % C.length); }
+  function show(k) {
+    if (stopped) return; clearTimeout(timer); cur = k; cap.textContent = C[k].cap;
+    btns.forEach(function (b, i) { b.classList.remove('cur'); b.classList.toggle('done', i < k); }); void btns[k].offsetWidth; btns[k].classList.add('cur');
+    imgs.forEach(function (d, i) { d.classList.toggle('on', i === k); });
+    if (vidOK) {
+      var v = V[vi], o = V[1 - vi]; vi = 1 - vi;
+      v.onplaying = function () { if (cur === k) { v.classList.add('on'); o.classList.remove('on'); } };
+      v.onended = function () { if (cur === k) next(); };
+      v.onerror = function () { vidOK = false; V.forEach(function (x) { x.classList.remove('on'); }); timer = setTimeout(next, (C[k].dur || 4.5) * 1000); };
+      v.src = 'clips/' + C[k].id + '.mp4'; var p = v.play(); if (p && p.catch) p.catch(function () { vidOK = false; v.classList.remove('on'); timer = setTimeout(next, (C[k].dur || 4.5) * 1000); });
+      timer = setTimeout(next, ((C[k].dur || 4.5) + 3) * 1000);   // filet de sécurité si la vidéo cale
+    } else timer = setTimeout(next, (C[k].dur || 4.5) * 1000);
+  }
+  // au lancement de la partie : on coupe et libère les vidéos (mémoire de l'iPad)
+  function stop() { stopped = true; clearTimeout(timer); V.forEach(function (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} v.remove(); }); }
+  var go = document.getElementById('go'); if (go) go.addEventListener('click', function () { setTimeout(stop, 800); });
+  show(0);
+})();
+</script>
+<div class="hud" id="mapwrap"><canvas id="minimap" title="Ouvrir la carte (M)"></canvas><div id="clock"></div><div id="dest"></div></div>
+<div class="hud" id="stars"></div>
+<div class="hud" id="nav"><div id="nav-ic"></div><div id="nav-tx"><div id="nav-d"></div><div id="nav-s"></div></div><div id="nav-then"></div><div id="nav-eta"></div></div>
+<div class="hud" id="cluster">
+  <div><div id="speed">0</div></div>
+  <div class="unit">km/h</div>
+  <div class="bars"><div class="bar"><div id="rpm"></div></div><div class="bar"><div id="hp"></div></div><div class="bar" id="nitro"><div id="nitro-b"></div></div></div>
+  <div id="gear">N</div>
+</div>
+<div class="hud" id="cashw"><span id="cash-v">0 €</span><span id="lvl">Niv. 1</span><div class="bar"><div id="xpb"></div></div><div id="cash-pop"></div></div>
+<div class="hud" id="mhud"><div id="mh-title"></div><div id="mh-time"></div><div id="mh-obj"></div></div>
+<div class="hud" id="mcount"></div>
+<div class="hud" id="mres"></div>
+<div class="hud" id="lvlup"></div>
+<div class="hud" id="gunhud"></div>
+<div id="reticle"></div>
+<div id="xhair"><i></i><i></i><i></i><i></i><b></b></div>
+<div id="hitm"><i></i><i></i><i></i><i></i></div>
+<div id="fhpw"><div class="vt" id="vt-hp"><i>Vie</i><b><u id="fhp"></u></b></div><div class="vt ar" id="vt-ar"><i>Gilet</i><b><u id="far"></u></b></div><div class="vt st" id="vt-st"><i>Endurance</i><b><u id="fst"></u></b></div><div class="vt fd" id="vt-fd"><i>Faim</i><b><u id="ffd"></u></b></div><div id="buffs"></div></div>
+<div id="hurt"></div>
+<div class="hud" id="prompt"></div>
+<div class="hud" id="flight"></div>
+<div class="hud" id="toast"></div>
+<button type="button" id="onpill" hidden></button>
+<div id="cc" hidden role="dialog" aria-label="Création du personnage"><div class="cc-panel"><h2>Ton personnage</h2><div id="cc-body"></div><p id="cc-err" class="cc-err"></p><div class="cc-acts"><button type="button" id="cc-ok">C'est moi</button><button type="button" id="cc-cancel" class="ghost">Annuler</button></div></div></div>
+<div id="furni" hidden><div class="fu-panel"><div class="fu-head"><b>Aménager</b><button type="button" id="fu-close">Terminer</button></div><div id="furni-body"></div></div></div>
+<div id="showroom" hidden><div id="sr-panel"></div></div>
+<div id="sr-fade"></div>
+<div id="ms-privacy" hidden role="dialog" aria-label="Confidentialité"><pre></pre><button type="button">Fermer</button></div>
+<div id="svbanner" hidden role="status"><span id="svb-txt">Enregistre ta partie dans un fichier pour ne jamais la perdre</span><button type="button" id="svb-save">Enregistrer</button><button type="button" id="svb-later" aria-label="Plus tard">Plus tard</button></div>
+<div id="district" aria-live="polite"></div>
+<div id="coophud" hidden></div>
+<div id="cine" hidden><div id="cine-fade"></div><div id="cine-sub"></div><div id="cine-skip">Passer (Espace ou toucher)</div></div>
+<div id="onchat"><div id="onchat-log" aria-live="polite"></div><div class="onchat-row"><input id="onchat-in" maxlength="140" autocomplete="off" placeholder="Message à la partie (Entrée pour envoyer)"><button type="button" id="onchat-send">Envoyer</button></div></div>
+<div class="hud" id="busted"><div>Interpellé<p>La police t'a arrêté. Tu repars libre.</p></div></div>
+<button id="b-inv" type="button" aria-label="Inventaire d'armes">Armes</button>
+<button id="b-photo" type="button" aria-label="Mode photo (B)">📷 Photo</button>
+<button id="b-clip" type="button" aria-label="Enregistrer un clip vidéo (J)">● Clip</button>
+<button id="gwchip" type="button" aria-label="Défis du jour"></button>
+<div id="introhud" hidden></div>
+<div id="flash"></div>
+<div id="photo" hidden><div id="photo-pad"></div><div id="photo-frame" hidden></div><div id="photo-body"></div></div>
+<button id="b-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+
+<!-- volant -->
+<div class="tc car" id="wheel" aria-label="Volant">
+  <svg viewBox="0 0 200 200"><g id="wheel-rot">
+    <circle cx="100" cy="100" r="86" fill="none" stroke="#14161a" stroke-width="22"/>
+    <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.5"/>
+    <circle cx="100" cy="100" r="75" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+    <path d="M92 14 h16 v22 h-16z" fill="#ffb020"/>
+    <path d="M100 100 L28 112 L30 92 Z M100 100 L172 112 L170 92 Z M100 100 L90 176 L110 176 Z" fill="#1d2025" stroke="rgba(255,255,255,.12)"/>
+    <polygon points="100,70 126,85 126,115 100,130 74,115 74,85" fill="#22262c" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
+    <path d="M104 82 L92 103 L101 103 L96 119 L110 96 L101 96 Z" fill="#ffb020"/>
+  </g></svg>
+</div>
+<div class="tc car pedals">
+  <div class="pedal" id="pedal-brake"><span>Frein</span></div>
+  <div class="pedal" id="pedal-gas"><span>Gaz</span></div>
+</div>
+<div class="tc btns car">
+  <button class="rb" id="b-hb" aria-label="Frein à main">Frein<br>à main</button>
+  <button class="rb" id="b-rev">R</button>
+  <button class="rb" id="b-horn" aria-label="Klaxon"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l6 4V6L8 10z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></button>
+  <button class="rb" id="b-cam" aria-label="Caméra"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg></button>
+  <button class="rb" id="b-exit">Sortir</button>
+  <button class="rb" id="b-act2">Action</button>
+  <button class="rb" id="b-nitro" style="display:none">NOS</button>
+  <button class="rb" id="b-swap2">Arme</button>
+  <button class="rb" id="b-fire2" style="display:none">Tir</button>
+</div>
+<div class="tc foot" id="joy"><div id="joy-knob"></div></div>
+<div class="tc btns foot">
+  <button class="rb" id="b-run">Courir</button>
+  <button class="rb" id="b-swap">Arme</button>
+  <button class="rb" id="b-aim" style="display:none">Viser</button>
+  <button class="rb" id="b-fire" style="display:none">Tir</button>
+  <button class="rb" id="b-talk">Parler</button>
+  <button class="rb big" id="b-act">Action</button>
+</div>
+
+<div id="menu">
+  <div class="st-wrap" role="dialog" aria-label="Menu et paramètres">
+    <aside class="st-side">
+      <div class="st-brand">Vyraze<i>.</i><span>Pause</span></div>
+      <nav class="st-nav" aria-label="Sections">
+        <button type="button" data-tab="game" class="sel">Partie</button>
+        <button type="button" data-tab="defis">Défis du jour</button>
+        <button type="button" data-tab="ranks">Classements</button>
+        <button type="button" data-tab="gfx">Graphismes</button>
+        <button type="button" data-tab="sound">Son</button>
+        <button type="button" data-tab="ctrl">Commandes</button>
+        <button type="button" data-tab="disp">Affichage</button>
+        <button type="button" data-tab="weapons">Armes</button>
+        <button type="button" data-tab="cars">Mes voitures</button>
+        <button type="button" data-tab="home">Logement</button>
+        <button type="button" data-tab="online">En ligne</button>
+        <button type="button" data-tab="saves">Carrières</button>
+      </nav>
+      <button type="button" class="st-resume" id="m-close">Reprendre</button>
+    </aside>
+    <section class="st-main" id="set-body">
+      <div class="st-pane" data-tab="game">
+        <h2>Partie</h2>
+        <div class="st-card"><div id="m-career"></div>
+          <div class="acts"><button class="act" id="m-abort">Abandonner la mission</button><button class="act" id="m-wipe">Recommencer cette carrière</button></div></div>
+        <div class="row"><div>Mode</div><div class="seg" id="m-mode"></div></div>
+        <div class="row"><div>Qualité graphique</div><div class="seg" id="m-quality"></div></div>
+        <div class="row"><div>Peinture de la Saetta</div><div class="seg" id="m-paint"></div></div>
+        <div class="row"><div>Écoulement du temps</div><div class="seg" id="m-time"></div></div>
+        <div class="acts">
+          <button class="act" id="m-map">Ouvrir la carte</button>
+          <button class="act" id="m-weather">Changer la météo</button>
+          <button class="act" id="m-night">Jour / nuit</button>
+          <button class="act" id="m-perf">Mesures (F3)</button>
+          <button class="act" id="m-reset">Remettre sur la route</button>
+          <button class="act" id="m-home">Retour au centre-ville</button>
+        </div>
+        <p class="help">Provoquer des accidents attire la police. Les étoiles clignotent quand elle t'a perdu de vue : reste hors de son champ de vision pour la semer. Entrer dans un bâtiment te cache aussi.</p>
+      </div>
+      <div class="st-pane" data-tab="defis" hidden><h2>Défis du jour</h2><div id="set-defis"></div></div>
+      <div class="st-pane" data-tab="ranks" hidden><h2>Classements</h2><div id="set-ranks"></div></div>
+      <div class="st-pane" data-tab="gfx" hidden><h2>Graphismes</h2><div id="set-gfx"></div></div>
+      <div class="st-pane" data-tab="sound" hidden><h2>Son</h2><div id="set-sound"></div></div>
+      <div class="st-pane" data-tab="ctrl" hidden><h2>Commandes</h2><div id="set-ctrl"></div></div>
+      <div class="st-pane" data-tab="disp" hidden><h2>Affichage</h2><div id="set-disp"></div></div>
+      <div class="st-pane" data-tab="weapons" hidden><h2>Inventaire d'armes</h2><div id="set-weapons"></div></div>
+      <div class="st-pane" data-tab="home" hidden><h2>Logement</h2><div id="set-home"></div></div>
+      <div class="st-pane" data-tab="cars" hidden><h2>Mes voitures</h2><div id="set-cars"></div></div>
+      <div class="st-pane" data-tab="online" hidden><h2>En ligne</h2><div id="set-online"></div></div>
+      <div class="st-pane" data-tab="saves" hidden><h2>Carrières et sauvegarde</h2><div id="set-saves"></div></div>
+    </section>
+  </div>
+</div>
+<div id="dealer" role="dialog" aria-label="Concession">
+  <div class="panel">
+    <h2>Concession</h2>
+    <div id="d-money"></div>
+    <div class="row"><div>Ton garage (sortie gratuite)</div><div id="d-own"></div></div>
+    <div class="row"><div>Couleur</div><div class="seg" id="d-colors"></div></div>
+    <div class="row"><div>Modèle (livré devant le hall)</div><div id="d-list"></div></div>
+    <div class="acts"><button class="act" id="d-close">Fermer</button></div>
+  </div>
+</div>
+<div id="shop" role="dialog" aria-label="Boutique">
+  <div class="panel">
+    <h2 id="s-title"></h2>
+    <div class="s-money" id="s-money"></div>
+    <div id="s-body"></div>
+    <div class="acts"><button class="act" id="s-close">Fermer</button></div>
+  </div>
+</div>
+<div id="bigmap" role="dialog" aria-label="Carte">
+  <canvas id="bigmap-c"></canvas>
+  <div class="bm-top"><div class="bm-title">Carte</div><div id="bm-info"></div></div>
+  <div class="bm-legend" id="bm-legend"></div>
+  <div id="bm-panel" class="bm-panel" role="dialog" aria-label="Lieux à proximité">
+    <div class="bp-head"><b>Lieux à proximité</b><button id="bp-close" aria-label="Fermer la liste">×</button></div>
+    <div id="bp-list"></div>
+  </div>
+  <div class="bm-ctrl">
+    <button id="bm-places">Lieux</button>
+    <button class="zoom" id="bm-plus" aria-label="Zoomer">+</button>
+    <button class="zoom" id="bm-minus" aria-label="Dézoomer">−</button>
+    <button id="bm-center">Me centrer</button>
+    <button id="bm-clear">Effacer la destination</button>
+    <button id="bm-close">Fermer</button>
+  </div>
+</div>
+<div id="fade"></div>
+<div id="rotate">Tourne ton appareil en mode paysage pour jouer.</div>
+
+<script>/* v27 : diagnostic visible sur l'écran de démarrage (téléphones : plus jamais de chargement figé sans explication) */
+window.__bootErr = function (msg) { var l = document.getElementById('loading'); if (l && !l.dataset.err) { l.dataset.err = '1'; l.classList.remove('done'); l.textContent = msg; } };
+window.addEventListener('error', function (e) { var g = document.getElementById('go'); if ((typeof Game !== 'undefined' && Game.started) || (g && !g.disabled)) return; window.__bootErr('Erreur : ' + (e.message || '?') + ' — fais une capture et envoie-la'); });
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if (typeof THREE === 'undefined') window.addEventListener('DOMContentLoaded', function () { window.__bootErr('Le moteur 3D n\'a pas pu être téléchargé : vérifie ta connexion puis recharge la page.'); });</script>
+<script src="assets/tree-tex.js"></script>
+<script src="assets/human-data.js"></script>
+<script src="assets/bld-tex.js"></script>
+<script src="assets/prop-data.js"></script>
+<script src="assets/env-city.js"></script>
+<script src="assets/gnd-tex.js"></script>
+<script src="assets/ph-props.js"></script>
+<script src="assets/rb-people.js"></script>
+<script src="assets/kit-bld.js"></script>
+<script src="assets/real-cars.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
