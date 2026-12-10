@@ -1,0 +1,29 @@
+/* ===== Vyraze : touches lisibles ===== */
+kbd{display:inline-block;min-width:24px;padding:3px 7px;margin:0 3px 0 0;border-radius:6px;border:1px solid rgba(255,255,255,.35);border-bottom-width:3px;
+  background:rgba(255,255,255,.10);color:#fff;font:700 12px/1.2 var(--font);text-align:center;letter-spacing:.02em;white-space:nowrap}
+.kh-list em{font:600 11px var(--font);font-style:normal;opacity:.6;margin:0 6px 0 3px}
+
+/* liste complète (accueil : panneau clair, menu pause : sombre) */
+#start .kh-list{display:grid;gap:14px;grid-template-columns:1fr;font-size:14px;color:#3a3f48}
+#start .kh-list kbd{background:#fff;color:#14161a;border-color:rgba(20,22,26,.28)}
+.kh-g h3{margin:0 0 6px;font:800 12px var(--font);letter-spacing:.16em;text-transform:uppercase;opacity:.65}
+.kh-r{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(128,128,140,.18)}
+.kh-k{display:flex;flex-wrap:wrap;gap:4px 0;align-items:center}
+.kh-d{font-size:13.5px}
+.kh-menu{margin-top:18px;display:grid;gap:16px}
+.kh-title{margin:0;font:800 15px var(--font)}
+.kh-title small{font:600 12px var(--font);opacity:.6;margin-left:8px}
+
+/* bandeau d'aide en jeu */
+#kh{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);z-index:20;display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:center;
+  max-width:min(92vw,980px);padding:9px 16px;border-radius:14px;background:rgba(10,11,16,.62);border:1px solid rgba(255,255,255,.14);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease}
+#kh.on{opacity:1;transform:translate(-50%,0)}
+#kh .kh-i{display:inline-flex;align-items:center;gap:6px;color:#e9eaf2;font:600 12.5px var(--font)}
+#kh .kh-i b{font-weight:600;color:#c6c8d6}
+body.nohints #kh{display:none}
+@media (max-width:900px){#kh{max-width:96vw;gap:4px 10px;padding:7px 10px}}
+
+/* le menu pause est clair : touches foncées pour rester lisibles */
+#menu .kh-list kbd,#set-ctrl kbd{background:#fff;color:#14161a;border-color:rgba(20,22,26,.28)}
+#menu .kh-list,#set-ctrl .kh-list{color:#2a2d34}

@@ -8,7 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112..125,600..900&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=65a">
+<link rel="stylesheet" href="launcher.css?v=65a">
+<link rel="stylesheet" href="keys.css?v=65a">
 </head>
 <body>
 <script>/* v34b : mode tactile dès l'écran d'accueil */try{if(("ontouchstart" in window)||navigator.maxTouchPoints>0||(window.matchMedia&&matchMedia("(pointer:coarse)").matches))document.body.classList.add("touch")}catch(e){}</script>
@@ -95,6 +97,11 @@
   </div>
 </div>
 
+<div id="lz-splash" role="button" tabindex="0" aria-label="Vyraze : appuie pour commencer">
+  <div class="lz-bar t"></div><div class="lz-bar b"></div>
+  <div class="lz-center"><div class="lz-logo">VYRAZE</div><div class="lz-line"></div><div class="lz-tag">La ville est à toi</div></div>
+  <div class="lz-press"><span id="lz-press-txt">Appuie sur une touche</span><div class="lz-prog"><i id="lz-prog-i"></i></div><small id="lz-prog-t"></small></div>
+</div>
 <script src="data-clips.js"></script>
 <script>/* v46 : écran d'accueil : scènes filmées dans le jeu (vidéos à côté de la page ; sinon images fixes animées) */
 (function () {
@@ -318,6 +325,10 @@ window.addEventListener('error', function (e) { var g = document.getElementById(
 <script src="data-rb-people-2.js"></script>
 <script src="data-kit-bld.js"></script>
 <script src="data-real-cars.js"></script>
-<script src="game.js"></script>
+<script src="firebase-config.js?v=65a"></script>
+<script src="cloud.js?v=65a"></script>
+<script src="game.js?v=65a"></script>
+<script src="launcher.js?v=65a"></script>
+<script src="keys.js?v=65a"></script>
 </body>
 </html>

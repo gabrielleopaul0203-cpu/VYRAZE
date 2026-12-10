@@ -21871,13 +21871,17 @@ const Input = {
     const K = this.keys, T = this.touch;
     const kl = K.KeyA || K.ArrowLeft, kr = K.KeyD || K.ArrowRight, ku = K.KeyW || K.ArrowUp, kd = K.KeyS || K.ArrowDown;
     const kt = (kr ? 1 : 0) - (kl ? 1 : 0);
-    const rate = kt === 0 ? 7 : (Math.sign(kt) !== Math.sign(this.kSteer) && this.kSteer !== 0 ? 12 : 6.5);
+    // aide à la conduite (Menu → Commandes) : au clavier et à la manette, la direction devient plus douce quand on roule vite
+    const carV = (typeof Game !== 'undefined' && Game.mode === 'car' && Game.player && Game.player.speed) || 0;
+    const assist = !(typeof Settings !== 'undefined' && Settings.c && Settings.c.drive === 'raw');
+    const vs = assist ? 1 / (1 + Math.pow(carV / 30, 2) * 0.55) : 1, rs = assist ? 1 / (1 + carV / 45) : 1;   // vs : débattement, rs : vitesse de braquage
+    const rate = kt === 0 ? 7 : (Math.sign(kt) !== Math.sign(this.kSteer) && this.kSteer !== 0 ? 12 * rs : 6.5 * rs);
     this.kSteer += clamp(kt - this.kSteer, -rate * dt, rate * dt);
     // volant tactile : retour au centre
     if (!T.held) T.wheel *= Math.exp(-dt * 6);
     T.gas = lerp(T.gas, T.gasOn ? 1 : 0, damp(T.gasOn ? 10 : 18, dt));
     T.brake = lerp(T.brake, T.brakeOn ? 1 : 0, damp(T.brakeOn ? 12 : 18, dt));
-    let steer = this.kSteer, thr = ku ? 1 : 0, brk = kd ? 1 : 0, hb = !!K.Space;
+    let steer = this.kSteer * vs, thr = ku ? 1 : 0, brk = kd ? 1 : 0, hb = !!K.Space;
     const tw = T.wheel / WHEEL_MAX;
     if (Math.abs(tw) > Math.abs(steer)) steer = Math.sign(tw) * Math.pow(Math.abs(tw), 0.65);   // v23 : courbe encore plus sensible autour du centre
     thr = Math.max(thr, T.gas); brk = Math.max(brk, T.brake); hb = hb || T.hb;
@@ -21889,8 +21893,8 @@ const Input = {
     const gp = pads && pads[0];
     if (gp) {
       const dz = (v) => Math.abs(v) < 0.14 ? 0 : (v - Math.sign(v) * 0.14) / 0.86;
-      const ax = dz(gp.axes[0] || 0);
-      if (Math.abs(ax) > Math.abs(steer)) steer = ax;
+      const ax = dz(gp.axes[0] || 0), axs = ax * vs;
+      if (Math.abs(axs) > Math.abs(steer)) steer = axs;
       const b = (i) => gp.buttons[i] ? gp.buttons[i].value || (gp.buttons[i].pressed ? 1 : 0) : 0;
       thr = Math.max(thr, b(7)); brk = Math.max(brk, b(6)); hb = hb || b(0) > 0.5;
       this.padAim = Game.mode === 'foot' && b(6) > 0.4; this.padFire = Game.mode === 'foot' && b(7) > 0.5 && !!Weapons.cur;
@@ -22243,10 +22247,10 @@ function bindControls(canvas) {
     if (typeof Cine !== 'undefined' && Cine.on && (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter')) { Cine.skip(); e.preventDefault(); return; }   // v57 : passer la cinématique
     if (e.repeat) { Input.keys[e.code] = true; return; }
     Input.keys[e.code] = true;
-    const map = { KeyC: 'cam', KeyF: 'exit', KeyE: 'act', KeyT: 'time', KeyO: 'weather', KeyM: 'map', KeyQ: 'swap', KeyX: 'swap' };
+    const map = { KeyC: 'cam', KeyF: 'exit', KeyE: 'act', KeyT: 'time', KeyO: 'weather', KeyQ: 'swap', KeyX: 'swap' };   // KeyM retiré : la carte s'ouvre directement plus bas (avant, M l'ouvrait puis la refermait une image plus tard)
     if (Game.started && Furni.key(e, Game)) return;   // v56 : déplacer le meuble choisi
     if (e.code === 'KeyK' && Game.started && !Game.paused) { e.preventDefault(); Furni.toggle(Game); return; }
-    if (e.code === 'KeyH' && Game.started && !Game.paused) { e.preventDefault(); Life.quickEat(); return; }   // v53 : manger
+    if (e.code === 'KeyH' && Game.started && !Game.paused && Game.mode !== 'car') { e.preventDefault(); Life.quickEat(); return; }   // v53 : manger (à pied seulement : en voiture H = klaxon, plus de nourriture mangée par erreur)
     if (e.code === 'KeyI' && Game.started) { e.preventDefault(); const m = document.getElementById('menu'); if (m && m.classList.contains('show') && Settings.tab === 'weapons') UI.toggleMenu(); else Inventory.open(); return; }   // v51 : inventaire d'armes
     if (e.code === 'Enter' && Online.on && Game.started) { e.preventDefault(); Online.openChat(); return; }   // v48 : discussion en ligne
     if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat && Game.started) WeaponWheel.toggle(); return; }   // v47 : roue des armes
@@ -28199,12 +28203,20 @@ const SaveSys = {
   },
   /* ---------- en ligne : base de données de la page publiée (dossier privé du joueur) ---------- */
   async cloudInit() {
-    const C = this.cloud; if (C.state !== 'off' || HEADLESS || typeof window === 'undefined' || !window.claude || !window.claude.use) { if (C.state === 'off') C.state = 'none'; return; }
+    const C = this.cloud, VC = typeof window !== 'undefined' && window.VyrazeCloud && window.VyrazeCloud.enabled ? window.VyrazeCloud : null;
+    if (VC && !this._vcBound) { this._vcBound = true; VC.onChange(() => { C.state = 'off'; C.lastOk = 0; C.err = null; this.cloudInit(); if (typeof Launcher !== 'undefined' && Launcher.refresh) Launcher.refresh(); }); return; }   // Firebase : on (re)démarre à chaque connexion / déconnexion
+    if (C.state !== 'off' || HEADLESS || typeof window === 'undefined' || (!VC && (!window.claude || !window.claude.use))) { if (C.state === 'off') C.state = 'none'; return; }
     C.state = 'connecting';
     try {
-      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-      if (!db || !user) { C.state = 'none'; this.ui(); return; }
-      const uid = await user.id(); if (!uid) { C.state = 'none'; this.ui(); return; }
+      let db, uid;
+      if (VC) {
+        await VC.whenReady(); if (!VC.user) { C.state = 'none'; this.ui(); return; }
+        db = VC.db; uid = VC.user.uid;
+      } else {
+        const [db0, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+        if (!db0 || !user) { C.state = 'none'; this.ui(); return; }
+        db = db0; uid = await user.id(); if (!uid) { C.state = 'none'; this.ui(); return; }
+      }
       C.db = db; C.uid = uid; C.state = 'on';
       const snap = await this.withTimeout(db.collection('data/users/' + uid).get(), 10000);
       let changed = false;
@@ -28218,7 +28230,14 @@ const SaveSys = {
           if (s.id === this.activeId && !(typeof Game !== 'undefined' && Game.started)) { Career.s = Object.assign(Career.fresh(), s); this.afterSwitch(); }
         }
       }
-      if (changed) { this.index.sort((a, b) => (b.updated || 0) - (a.updated || 0)); if (!this.readCareer(this.activeId) && this.index[0]) { this.activeId = this.index[0].id; this.select(this.activeId); } this.writeIdx(); }
+      if (changed) {
+        this.index.sort((a, b) => (b.updated || 0) - (a.updated || 0));
+        const act = this.index.find(e => e.id === this.activeId), top = this.index[0];
+        const pristine = !act || !act.updated || !this.readCareer(this.activeId);   // carrière active jamais jouée : on reprend la plus récente du compte
+        if (top && top.updated && top.id !== this.activeId && pristine && !(typeof Game !== 'undefined' && Game.started)) { this.activeId = top.id; this.select(top.id); }
+        else if (!this.readCareer(this.activeId) && top) { this.activeId = top.id; this.select(this.activeId); }
+        this.writeIdx();
+      }
       C.lastOk = Date.now(); this.queueCloud(true);
     } catch (e) { C.state = 'error'; C.err = e && e.code; }
     this.ui();
@@ -28227,6 +28246,7 @@ const SaveSys = {
   queueCloud(now) { const C = this.cloud; C.pending = true; if (now) C.t = 0; },
   async cloudFlush() {
     const C = this.cloud; if (C.state !== 'on' || C.busy || !C.pending) return;
+    if (!Career.s || !Career.s.updated) { C.pending = false; return; }   // carrière vide jamais jouée : rien à envoyer sur le compte
     C.busy = true; C.pending = false;
     try { const s = Career.s; await this.withTimeout(C.db.collection('data/users/' + C.uid).doc(s.id).set({ meta: this.meta(s), json: JSON.stringify(s) }), 12000); C.lastOk = Date.now(); C.err = null; }
     catch (e) { C.err = (e && e.code) || 'erreur'; C.pending = true; if (e && (e.code === 'not_granted' || e.code === 'revoked')) C.state = 'none'; }
@@ -28239,6 +28259,7 @@ const SaveSys = {
     if (C.state === 'on') return C.lastOk ? 'Sauvegardé en ligne ' + ago(C.lastOk) + ' · copie sur cet appareil' : 'En ligne · copie sur cet appareil';
     if (C.state === 'connecting') return 'Connexion à la sauvegarde en ligne…';
     if (C.state === 'error') return 'Sauvegarde en ligne indisponible pour l\'instant · sauvegardé sur cet appareil';
+    if (typeof window !== 'undefined' && window.VyrazeCloud && window.VyrazeCloud.enabled) return 'Sauvegardé sur cet appareil · connecte-toi avec Google pour retrouver ta partie partout';
     return 'Sauvegardé sur cet appareil (la sauvegarde en ligne fonctionne sur la page publiée)';
   },
   /* ---------- interface : accueil et menu pause ---------- */
