@@ -1,16 +1,14 @@
-/* Configuration Firebase de Vyraze.
-   Colle ici le bloc « firebaseConfig » de la console Firebase (Paramètres du projet → Vos applications → Web).
-   Ces clés ne sont pas secrètes : la sécurité vient des règles Firestore (chaque joueur ne lit que ses sauvegardes).
-   Tant que ce fichier est vide, le jeu fonctionne normalement avec la sauvegarde locale uniquement. */
-window.VYRAZE_FIREBASE = null;
-/* Exemple :
+/* Configuration Firebase de Vyraze (projet vyraze-cfdc3).
+   Ces clés ne sont pas secrètes : elles sont faites pour être publiques dans une page web.
+   La sécurité vient des règles Firebase (Firestore : chaque joueur ne lit et n'écrit que ses propres sauvegardes).
+   Pour désactiver la connexion Google, remplace le bloc par : window.VYRAZE_FIREBASE = null; */
 window.VYRAZE_FIREBASE = {
-  apiKey: "AIza...",
-  authDomain: "vyraze-xxxxx.firebaseapp.com",
-  projectId: "vyraze-xxxxx",
-  storageBucket: "vyraze-xxxxx.appspot.com",
-  messagingSenderId: "1234567890",
-  appId: "1:1234567890:web:abcdef",
-  databaseURL: "https://vyraze-xxxxx-default-rtdb.europe-west1.firebasedatabase.app"
+  apiKey: "AIzaSyA_ZmWXO4gBpt6JroUcTUa4fwna2iZZ_oI",
+  authDomain: "vyraze-cfdc3.firebaseapp.com",
+  databaseURL: "https://vyraze-cfdc3-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "vyraze-cfdc3",
+  storageBucket: "vyraze-cfdc3.firebasestorage.app",
+  messagingSenderId: "242914210155",
+  appId: "1:242914210155:web:747ffb43907f387356dc2e",
+  measurementId: "G-3127KQN5D2"
 };
-*/
