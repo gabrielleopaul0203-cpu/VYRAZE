@@ -15,6 +15,15 @@ Jeu en monde ouvert (navigateur). Hébergé avec GitHub Pages.
   ajouter une entrée dans `RACE_CIRCUITS` dans `race.js` (nom, point de
   départ, graine) — rien d'autre à changer. Premier circuit : Circuit de
   Port-Azur, boucle côtière à Port-Azur.
+- `loading.js` / `loading.css` : bel écran de chargement animé (logo VYRAZE,
+  spinner, barre de progression, étape et astuce), ajouté à part (game.js
+  n'est pas touché). Il s'affiche au démarrage une fois l'écran-titre passé,
+  au lancement de la partie, au départ d'une course, et surtout quand on
+  change la qualité graphique ou le mode Fluidité/Beauté : `Game.setQuality`
+  et `Game.setMode` sont enveloppés, l'écran est peint avant le travail qui
+  fige l'image (recompilation des shaders), puis masqué une fois appliqué.
+  Les changements automatiques de qualité (régulation des images/s) ne
+  montrent pas l'écran, pour ne pas clignoter tout seuls.
 - Sauvegarde de la version GTA d'avant le mode Course : branche git
   `backup-avant-course-2026-12-11` et dossier `backup-avant-course-2026-12-11`.
 
