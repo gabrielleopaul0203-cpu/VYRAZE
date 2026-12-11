@@ -1,0 +1,80 @@
+/* ===== Vyraze : mode Course / Voiture (nouveau, v65) =====
+   Fichiers séparés : rien du mode GTA n'est modifié.
+   - #race-modes : choix GTA / Course sur l'écran d'accueil
+   - #race-setup : choix du circuit et de la voiture
+   - #race-hud : chrono en course
+   - #race-result : temps final et meilleur temps
+   Les couleurs reprennent celles du lanceur (orange -> rose -> violet). */
+
+/* ---------- choix du mode, sur l'écran d'accueil ---------- */
+#race-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:min(390px,92vw);margin:2px 0 10px}
+#race-modes button{appearance:none;border:2px solid rgba(255,255,255,.22);border-radius:14px;background:rgba(8,8,14,.6);
+  color:#fff;padding:12px 10px;font:800 14px var(--font,system-ui);letter-spacing:.06em;cursor:pointer;text-align:left;
+  display:grid;gap:2px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .15s ease,border-color .15s ease,background .15s ease}
+#race-modes button small{font:600 12px var(--font,system-ui);letter-spacing:.02em;color:#c6c8d6}
+#race-modes button:hover{transform:translateY(-2px)}
+#race-modes button.sel{border-color:#ff3d7f;background:linear-gradient(135deg,rgba(255,154,60,.35),rgba(255,61,127,.35));box-shadow:0 8px 26px rgba(255,61,127,.3)}
+#race-modes button.sel small{color:#ffe3ee}
+
+/* ---------- panneau de préparation de la course ---------- */
+#race-setup{position:fixed;inset:0;z-index:65;display:none;place-items:center;background:rgba(4,4,8,.72);padding:16px;box-sizing:border-box}
+#race-setup.open{display:grid}
+.race-panel{width:min(680px,94vw);max-height:92vh;overflow:auto;background:#101118;color:#f2f3f8;border:1px solid rgba(255,255,255,.16);
+  border-left:4px solid #ff3d7f;border-radius:18px;padding:20px 20px 16px;box-sizing:border-box;font-family:var(--font,system-ui)}
+.race-panel h2{margin:0 0 2px;font:900 24px var(--disp,system-ui);letter-spacing:.02em}
+.race-panel h2 em{font-style:normal;background:linear-gradient(90deg,#ff9a3c,#ff3d7f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.race-panel .race-sub{margin:0 0 14px;color:#b9bccf;font-size:13px}
+.race-panel h3{margin:16px 0 8px;font:800 13px var(--font,system-ui);letter-spacing:.16em;text-transform:uppercase;color:#ffb020}
+.race-grid{display:grid;gap:10px}
+.race-grid.circuits{grid-template-columns:1fr}
+.race-grid.cars{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.race-card{appearance:none;text-align:left;border:2px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.05);
+  color:#fff;padding:12px 14px;cursor:pointer;font-family:var(--font,system-ui);transition:border-color .15s ease,background .15s ease}
+.race-card:hover{border-color:rgba(255,255,255,.45)}
+.race-card.sel{border-color:#ff3d7f;background:rgba(255,61,127,.16)}
+.race-card b{display:block;font-size:15px}
+.race-card span{display:block;margin-top:3px;font-size:12px;color:#b9bccf;line-height:1.45}
+.race-card .race-chip{display:inline-block;margin-top:8px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.12);color:#ffe3ee}
+.race-card .race-chip.owned{background:rgba(55,214,122,.25);color:#bfeccf}
+.race-card .race-bars{margin-top:8px;display:grid;gap:4px;font-size:11px;color:#9a9cb0}
+.race-card .race-bars i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+.race-card .race-bars i u{display:block;height:100%;background:linear-gradient(90deg,#ff9a3c,#ff3d7f)}
+.race-best{margin-top:14px;padding:10px 12px;border-radius:12px;background:rgba(25,211,230,.12);border:1px solid rgba(25,211,230,.35);font-size:13px}
+.race-best b{color:#7fe7f5}
+.race-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.race-acts button{appearance:none;border:0;border-radius:12px;padding:13px 20px;font:800 15px var(--font,system-ui);cursor:pointer}
+#race-start{background:linear-gradient(90deg,#ff9a3c,#ff3d7f);color:#fff;flex:1}
+#race-start:disabled{opacity:.5;cursor:wait}
+.race-acts .ghost{background:rgba(255,255,255,.1);color:#fff}
+.race-note{margin:12px 0 0;font-size:12px;color:#8e90a6;line-height:1.5}
+
+/* ---------- chrono en course ---------- */
+#race-hud{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:55;display:none;
+  min-width:min(320px,92vw);text-align:center;color:#fff;background:rgba(8,8,14,.78);border:1px solid rgba(255,255,255,.18);
+  border-left:4px solid #19d3e6;border-radius:14px;padding:10px 16px 9px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font-family:var(--font,system-ui);pointer-events:none}
+#race-hud.show{display:block}
+#race-hud .race-title{font:800 12px var(--font,system-ui);letter-spacing:.18em;text-transform:uppercase;color:#7fe7f5}
+#race-hud .race-time{font:900 34px/1.1 var(--disp,system-ui);letter-spacing:.02em}
+#race-hud .race-obj{font-size:12px;color:#c6c8d6;margin-top:2px}
+#race-hud .race-obj b{color:#fff}
+#race-hud .race-quit{pointer-events:auto;margin-top:7px;appearance:none;border:0;background:rgba(255,255,255,.12);color:#fff;
+  border-radius:999px;padding:5px 12px;font:700 12px var(--font,system-ui);cursor:pointer}
+
+/* ---------- résultat de la course ---------- */
+#race-result{position:fixed;inset:0;z-index:66;display:none;place-items:center;background:rgba(4,4,8,.6);padding:16px;box-sizing:border-box}
+#race-result.open{display:grid}
+#race-result .race-panel{text-align:center}
+#race-result .race-medal{font:900 22px var(--disp,system-ui);color:#ffcf3a}
+#race-result .race-bigtime{font:900 44px/1.1 var(--disp,system-ui);margin:6px 0 2px}
+#race-result .race-lines{color:#c6c8d6;font-size:14px;line-height:1.6;margin:6px 0 0}
+#race-result .race-lines b{color:#fff}
+#race-result .race-acts{justify-content:center}
+#race-result .race-acts .ghost{flex:1}
+#race-result .race-acts .primary{background:linear-gradient(90deg,#ff9a3c,#ff3d7f);color:#fff;flex:1}
+
+@media (max-width:560px){
+  #race-modes{grid-template-columns:1fr 1fr}
+  #race-hud .race-time{font-size:28px}
+  .race-panel{padding:16px 14px}
+}
