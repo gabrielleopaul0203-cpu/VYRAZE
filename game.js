@@ -2434,7 +2434,10 @@ const CHUNK = 240;      // secteur de détail
 const REGION = 960;     // secteur de silhouette lointaine
 const S_EDGE = 3840;    // périphérique : limite ville + banlieue
 const CITY_R = 1800;
-const DOWNTOWN_R = 640;
+/* v65 : centre-ville élargi (640 → 880 m de rayon, ~1,8 km de large) — comme le centre de GTA V
+   (Pillbox Hill / Legion Square) : les tours restent hautes plus loin du centre, le quartier
+   « Les Tours / Cœur de Ville » couvre plus d'îlots, à l'échelle réaliste d'un îlot de 120 m. */
+const DOWNTOWN_R = 880;
 const WATER = -3;
 const LANE_W = 4.6, LANE_START = 160;   // petites routes de campagne : largeur, distance minimale au périphérique
 const GRAV = 9.81;
@@ -3681,6 +3684,23 @@ function initTextures() {
     // fissures fines et courtes, peu contrastées
     g.strokeStyle = 'rgba(38,38,40,0.35)'; g.lineWidth = 0.8;
     for (let i = 0; i < 4; i++) { g.beginPath(); let x = R() * w, y = R() * h, a = R() * 6.28; g.moveTo(x, y); for (let k = 0; k < 6; k++) { a += (R() - 0.5) * 1.2; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y); } g.stroke(); }
+    // v65 : traces d'usure des roues (deux bandes plus sombres, comme une vraie route fréquentée)
+    for (let i = 0; i < 2; i++) { const y0 = 150 + i * 210; g.fillStyle = 'rgba(30,30,32,0.10)'; g.fillRect(0, y0, w, 26); }
+  });
+  /* v65 : cartes de relief et de rugosité (PBR) pour les routes — même bruit que l'asphalte, en
+     niveaux de gris : le relief donne du grain à la chaussée, la rugosité casse les reflets
+     (sec = mat, les zones usées brillent un peu plus). Une seule texture 256 px, réutilisée. */
+  Tex.asphaltB = canvasTex(256, 256, (g, w, h) => {
+    noiseFill(g, w, h, [128, 128, 128], 14, 41, 1.4);
+    const R = rng(42);
+    for (let i = 0; i < 1800; i++) { const l = 90 + R() * 110 | 0; g.fillStyle = `rgba(${l},${l},${l},${0.25 + R() * 0.3})`; g.fillRect(R() * w, R() * h, 1 + R() * 2, 1 + R() * 2); }
+    g.strokeStyle = 'rgba(60,60,60,0.5)'; g.lineWidth = 1;
+    for (let i = 0; i < 5; i++) { g.beginPath(); let x = R() * w, y = R() * h, a = R() * 6.28; g.moveTo(x, y); for (let k = 0; k < 5; k++) { a += (R() - 0.5) * 1.4; x += Math.cos(a) * 8; y += Math.sin(a) * 8; g.lineTo(x, y); } g.stroke(); }
+  });
+  Tex.asphaltR = canvasTex(256, 256, (g, w, h) => {
+    noiseFill(g, w, h, [225, 225, 225], 10, 43, 1.2);
+    const R = rng(44);
+    for (let i = 0; i < 900; i++) { const l = 170 + R() * 85 | 0; g.fillStyle = `rgba(${l},${l},${l},${0.3 + R() * 0.4})`; g.fillRect(R() * w, R() * h, 2 + R() * 4, 2 + R() * 4); }
   });
   Tex.sidewalk = canvasTex(256, 256, (g, w, h) => {
     noiseFill(g, w, h, [138, 136, 131], 12, 21, 1);
@@ -4081,8 +4101,8 @@ function sidewalkShader(m) {
 }
 function initMaterials() {
   const rep = (t, r) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(r, r); return c; };
-  M.asphalt = roadShader(std({ map: rep(Tex.asphalt, CHUNK / 9), roughness: 0.92, metalness: 0 }), 'road');
-  M.sidewalk = sidewalkShader(std({ map: Tex.sidewalk, roughness: 0.88 }));
+  M.asphalt = roadShader(std({ map: rep(Tex.asphalt, CHUNK / 9), roughness: 0.92, metalness: 0, roughnessMap: rep(Tex.asphaltR, CHUNK / 9), bumpMap: rep(Tex.asphaltB, CHUNK / 9), bumpScale: 0.6 }), 'road');   // v65 : relief + rugosité PBR sur la chaussée
+  M.sidewalk = sidewalkShader(std({ map: Tex.sidewalk, roughness: 0.88, bumpMap: Tex.asphaltB, bumpScale: 0.3 }));   // v65 : dalles en relief
   M.lawn = std({ map: Tex.lawn, roughness: 0.95 });
   M.dirtRoad = std({ map: Tex.dirt, roughness: 0.97 });
   M.countryRoad = std({ map: Tex.country, roughness: 0.9 });
@@ -9182,7 +9202,7 @@ const ChunkBuilder = {
     }
     if (side.length) this._mesh(ch, worldUV(mergeGeos(side), 4), M.sidewalk);
     if (lawn.length) this._mesh(ch, worldUV(mergeGeos(lawn), 6), M.lawn);
-    if (lotA.length) { if (!M.asphaltW) M.asphaltW = roadShader(std({ map: Tex.asphalt, roughness: 0.92 }), 'road'); this._mesh(ch, worldUV(mergeGeos(lotA), 9), M.asphaltW); }
+    if (lotA.length) { if (!M.asphaltW) M.asphaltW = roadShader(std({ map: Tex.asphalt, roughness: 0.92, roughnessMap: Tex.asphaltR, bumpMap: Tex.asphaltB, bumpScale: 0.5 }), 'road'); this._mesh(ch, worldUV(mergeGeos(lotA), 9), M.asphaltW); }
     if (lod) return;
     yield 'y1';
 
@@ -9886,7 +9906,7 @@ const ChunkBuilder = {
       }
     }
     for (const [q, m] of [[qA, M.countryRoad], [qDt, M.dirtRoad], [qH, M.highway]]) { const gg = q.build(); if (gg) this._mesh(ch, gg, m, false, true); }
-    const gi = qI.build(); if (gi) { if (!M.asphaltW) M.asphaltW = roadShader(std({ map: Tex.asphalt, roughness: 0.92 }), 'road'); this._mesh(ch, gi, M.asphaltW); }
+    const gi = qI.build(); if (gi) { if (!M.asphaltW) M.asphaltW = roadShader(std({ map: Tex.asphalt, roughness: 0.92, roughnessMap: Tex.asphaltR, bumpMap: Tex.asphaltB, bumpScale: 0.5 }), 'road'); this._mesh(ch, gi, M.asphaltW); }
     yield 'y8b';
     if (rails.length) this._mesh(ch, mergeGeos([...rails, ...posts]), M.rail, true);
     if (deck.length) this._mesh(ch, mergeGeos(deck), M.concrete, true);
@@ -11929,7 +11949,7 @@ const Rural = {
     { const v = [], q = (a, b, c) => v.push(...a, ...b, ...c); const A = [-0.5, 0, -0.5], Bq = [0.5, 0, -0.5], C = [0.5, 0, 0.5], D = [-0.5, 0, 0.5], E = [-0.22, 1, 0], F = [0.22, 1, 0];
       q(D, C, F); q(D, F, E); q(Bq, A, E); q(Bq, E, F); q(C, Bq, F); q(A, D, E);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); GeoLib.hip = g.toNonIndexed ? g : g; }
-    M.lane = roadShader(std({ map: Tex.asphalt, roughness: 0.93, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'road');
+    M.lane = roadShader(std({ map: Tex.asphalt, roughness: 0.93, roughnessMap: Tex.asphaltR, bumpMap: Tex.asphaltB, bumpScale: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'road');
     M.gravel = std({ map: Tex.dirt, roughness: 0.98, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const S = this.SIGN, cw = 1 / 4, chh = 1 / 4;
     // atlas 1024 × 1024 : grille 4 × 4 de cases de 256 px
@@ -13587,7 +13607,7 @@ const Beach = {
     }
     for (const s of out) s.d = Math.hypot(s.x - px, s.z - pz);
     // quotas : la plupart sur le sable, mais toujours quelques baigneurs dans l'eau et quelques promeneurs
-    const lo = typeof Game !== 'undefined' && Game.qKey === 'low', near = out.filter(s => s.d < 160).sort((a, b) => a.d - b.d), Q = lo ? { sand: 22, water: 6, walk: 3 } : { sand: 50, water: 15, walk: 7 }, res = [];
+    const lo = typeof Game !== 'undefined' && (Game.qKey === 'low' || Game.qKey === 'vlow'), near = out.filter(s => s.d < 160).sort((a, b) => a.d - b.d), Q = lo ? { sand: 22, water: 6, walk: 3 } : { sand: 50, water: 15, walk: 7 }, res = [];
     for (const s of near) { const c = s.k === 'wade' || s.k === 'float' ? 'water' : s.k === 'walk' ? 'walk' : 'sand'; if (Q[c] > 0) { Q[c]--; res.push(s); } }
     return res.slice(0, this.N);
   },
@@ -15626,6 +15646,11 @@ const KitBld = {
    ===================================================================== */
 const MONUMENTS = [
   { id: 'arche', name: 'Arche du Centenaire', kind: 'arch', zone: ['downtown'], at: [-60, -180], blurb: 'Élevée pour le centenaire de la ville, sous l\'arche passe l\'avenue des défilés.' },
+  /* v65 : centre-ville façon GTA V — Place Légion (Legion Square / Pershing Square : la place
+     centrale du centre-ville, avec son kiosque) et Tour Maze (Maze Bank Tower : la plus haute
+     tour du centre, ses cadrans donnent l'heure de la ville comme la Tour de l'Horloge). */
+  { id: 'legion', name: 'Place Légion', kind: 'bandstand', zone: ['downtown'], at: [420, 480], blurb: 'La grande place du centre-ville, rendez-vous des manifs et des concerts.' },
+  { id: 'maze', name: 'Tour Maze', kind: 'clock', zone: ['downtown'], at: [-420, -420], blurb: 'La plus haute tour du centre-ville, visible de partout dans Pillbox.' },
   { id: 'horloge', name: 'Tour de l\'Horloge', kind: 'clock', zone: ['city'], old: true, at: [-780, -660], blurb: 'Le cœur du Vieux Quartier ; ses quatre cadrans donnent l\'heure de la ville.' },
   { id: 'kiosque', name: 'Kiosque à musique', kind: 'bandstand', zone: ['rich', 'suburb'], at: [-2300, 2300], blurb: 'Concerts le dimanche sous le kiosque des Hauts de Vallombre.' },
   { id: 'obelisque', name: 'Obélisque des Navigateurs', kind: 'obelisk', zone: ['c2center'], at: [4320, 7000], blurb: 'En mémoire des marins de Port-Azur.' },
@@ -18559,11 +18584,17 @@ class Vehicle {
       gears: [3.15, 2.32, 1.78, 1.40, 1.14, 0.95, 0.80], final: 3.55, rev: 3.1, maxRev: 11, brakeF: 21000, fd: 0.38,
       rad: 1.0, circles: [1.35, 0, -1.35], boost: 1,
       grip: 1.0, cornerF: 9.5, cornerR: 11.0, downforce: 0.0, abs: 0.88, tc: 0.7, esc: 0.8, steerRate: 2.6, thrRise: 2.6, brakeBias: 0.68,
+      /* v65 : pneus — modèle bicyclette + Pacejka (déjà là) complété : chaque voiture règle sa
+         chauffe des pneus (1 = normale, <1 = pneus sport qui chauffent moins vite), le retour
+         du volant (1 = normal, >1 = volant qui revient plus fort) et la montée en pression
+         des freins (bar/s). Voir TYRE_TUNE dans vehicleSpec() pour le réglage par voiture. */
+      tyreHeat: 1.0, steerReturn: 1.0, brakeRamp: 8,
     }, o);
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = 0; this.w = 0; this.vy = 0;
     this.delta = 0; this.gear = 1; this.rpm = this.idle; this.shiftT = 0; this.reverse = false; this.revTimer = 0;
-    this.throttle = 0; this.brake = 0; this.steerIn = 0; this.hb = false; this.thrS = 0;
+    this.throttle = 0; this.brake = 0; this.steerIn = 0; this.hb = false; this.thrS = 0; this.brkS = 0;
     this.onGround = true; this.vLong = 0; this.vLat = 0; this.speed = 0; this.slip = 0;
+    this.heatF = 0; this.heatR = 0; this.slipF = 0; this.slipR = 0;   // v65 : température et angle de dérive par essieu
     this.pitch = 0; this.roll = 0; this.pitchV = 0; this.rollV = 0; this.bounce = 0; this.bounceV = 0;
     this.wheelRot = 0; this.axS = 0; this.ayS = 0; this.gPitch = 0; this.gRoll = 0; this.surf = 'asphalt'; this.landImpact = 0;
     this.health = 100; this.inWater = 0;
@@ -18628,14 +18659,24 @@ class Vehicle {
     // v19 : pneus crevés — adhérence réduite sur l'essieu touché, résistance au roulement, la voiture tire du côté crevé
     const FL = this.flat, nFl = FL ? FL[0] + FL[1] + FL[2] + FL[3] : 0;
     if (nFl > 0) { muF *= 1 - 0.28 * (FL[0] + FL[1]); muR *= 1 - 0.3 * (FL[2] + FL[3]); }
+    // v65 : chauffe des pneus — un pneu qui glisse longtemps (angle de dérive > 7°) perd
+    // jusqu'à 22 % d'adhérence, puis refroidit quand il ne glisse plus (pneus sport = chauffe plus lente)
+    this.heatF = clamp(this.heatF + (Math.abs(this.slipF) > 0.12 ? (Math.abs(this.slipF) - 0.12) * this.tyreHeat * dt * 2 : -0.07 * dt), 0, 1);
+    this.heatR = clamp(this.heatR + (Math.abs(this.slipR) > 0.12 ? (Math.abs(this.slipR) - 0.12) * this.tyreHeat * dt * 2 : -0.07 * dt), 0, 1);
+    muF *= 1 - 0.22 * this.heatF; muR *= 1 - 0.22 * this.heatR;
     // direction : angle maximal limité par la vitesse (le volant n'emmène pas les pneus au-delà de leur adhérence)
     const muAvg = (muF + muR) / 2, vs = Math.max(speed, 1);
     const lim = Math.min(this.maxSteer, Math.atan(L * muAvg * GRAV * (this.brake > 0.3 ? 1.12 : 1.6) / (vs * vs)) + (this.brake > 0.3 ? 0.03 : 0.05));   // v23 : direction nettement plus vive en vitesse (v20 : 1.12/1.35 +0.03)
     const target = -this.steerIn * lim + (this.pull || 0) * Math.min(1, speed / 8);   // v24 : train avant faussé, la voiture tire
-    const rate = this.steerRate * 2.3 * (Math.sign(target) !== Math.sign(this.delta) ? 1.4 : 1);   // roues qui tournent plus vite
+    let rate = this.steerRate * 2.3 * (Math.sign(target) !== Math.sign(this.delta) ? 1.4 : 1);   // roues qui tournent plus vite
+    // v65 : retour du volant — quand on lâche la direction, la force d'auto-alignement des
+    // pneus (qui grandit avec la vitesse) ramène les roues droites, comme sur une vraie voiture
+    if (Math.abs(this.steerIn) < 0.05) rate *= 1 + 1.5 * this.steerReturn * clamp(speed / 25, 0, 1);
     this.delta += clamp(target - this.delta, -rate * dt, rate * dt);
     // pédale d'accélérateur progressive
     this.thrS += clamp(this.throttle - this.thrS, -6 * dt, this.thrRise * dt);
+    // v65 : pédale de frein progressive — la pression monte en ~0,12 s (pas de freinage instantané), ça donne le vrai feeling de freinage
+    this.brkS += clamp(this.brake - this.brkS, -12 * dt, this.brakeRamp * dt);
     const rr = (SURF[_g4[0].surf].rr + SURF[_g4[3].surf].rr) / 2 * this.rr + nFl * 0.05;
     // moteur
     const gr = this.reverse ? -this.rev : this.gears[this.gear - 1];
@@ -18665,13 +18706,14 @@ class Vehicle {
       const vxa = Math.max(Math.abs(vx), 1.5);
       const aF = Math.atan2(vy + a * this.w, vxa) - this.delta * sgn;
       const aR = Math.atan2(vy - b * this.w, vxa);
+      this.slipF = aF; this.slipR = aR;   // v65 : angles de dérive par essieu (servent à la chauffe des pneus)
       // pneu : courbe de Pacejka (pic vers 7-8°, plateau large au-delà : la voiture décroche progressivement)
       const pac = (al, B) => { const x = B * al; return Math.sin(1.32 * Math.atan(x - 0.35 * (x - Math.atan(x)))); };
       const lowK = clamp(speed / 2.5, 0, 1);
       const hbLat = this.hb ? 0.38 : 1;
       let FyF = -muF * FzF * pac(aF, this.cornerF) * lowK, FyR = -muR * FzR * hbLat * pac(aR, this.cornerR) * lowK;
       // freinage avec ABS (jamais de blocage : il reste toujours de l'adhérence latérale) et répartition 65/35
-      let Fb = this.brake * this.brakeF; Fb = Math.min(Fb, m * Math.abs(vx) / dt * 0.9);
+      let Fb = this.brkS * this.brakeF; Fb = Math.min(Fb, m * Math.abs(vx) / dt * 0.9);
       const absF = Math.min(0.97, this.abs + 0.08) * muF * FzF, absR = this.abs * 0.82 * muR * FzR;
       let FbF = Math.min(Fb * this.brakeBias, absF), FbR = Math.min(Fb * (1 - this.brakeBias), absR);
       let hbF = 0;
@@ -21053,13 +21095,15 @@ const Riders = {
 /* =====================================================================
    Module 07 : jeu (rendu, temps, météo, entrées, caméra, HUD, audio)
    ===================================================================== */
+/* v65 : 5 niveaux de qualité — Très faible, Faible, Moyen, Haut, Ultra (avant : 4 niveaux, pas de Très faible) */
 const QUALITY = {
-  low: { name: 'Basse', near: 1, lite: 2, regionR: 2, shadow: 0, shadowR: 0, traffic: 82, trafficR: 220, peds: 60, police: 7, pr: 1.0, fogFar: 1400, carHi: 14, carLo: 60, carFar: 220, crowdNear: 14, stream: 2.5, archLite: true, post: false, propR: 150, detailR: 230 },
-  med: { name: 'Moyenne', near: 2, lite: 3, regionR: 3, shadow: 2048, shadowR: 62, traffic: 165, trafficR: 270, peds: 105, police: 10, pr: 1.25, fogFar: 2100, carHi: 22, carLo: 92, carFar: 320, crowdNear: 20, stream: 3.5, post: true, propR: 190, detailR: 260 },
-  high: { name: 'Haute', near: 2, lite: 4, regionR: 3, shadow: 4096, shadowR: 78, traffic: 285, trafficR: 300, peds: 180, police: 11, pr: 1.6, fogFar: 2800, carHi: 36, carLo: 135, carFar: 420, crowdNear: 26, stream: 4, post: true, propR: 240, detailR: 260 },
+  vlow: { name: 'Très faible', near: 1, lite: 1, regionR: 1, shadow: 0, shadowR: 0, traffic: 45, trafficR: 180, peds: 35, police: 6, pr: 0.75, fogFar: 900, carHi: 8, carLo: 40, carFar: 160, crowdNear: 10, stream: 2, archLite: true, post: false, propR: 110, detailR: 180 },
+  low: { name: 'Faible', near: 1, lite: 2, regionR: 2, shadow: 0, shadowR: 0, traffic: 82, trafficR: 220, peds: 60, police: 7, pr: 1.0, fogFar: 1400, carHi: 14, carLo: 60, carFar: 220, crowdNear: 14, stream: 2.5, archLite: true, post: false, propR: 150, detailR: 230 },
+  med: { name: 'Moyen', near: 2, lite: 3, regionR: 3, shadow: 2048, shadowR: 62, traffic: 165, trafficR: 270, peds: 105, police: 10, pr: 1.25, fogFar: 2100, carHi: 22, carLo: 92, carFar: 320, crowdNear: 20, stream: 3.5, post: true, propR: 190, detailR: 260 },
+  high: { name: 'Haut', near: 2, lite: 4, regionR: 3, shadow: 4096, shadowR: 78, traffic: 285, trafficR: 300, peds: 180, police: 11, pr: 1.6, fogFar: 2800, carHi: 36, carLo: 135, carFar: 420, crowdNear: 26, stream: 4, post: true, propR: 240, detailR: 260 },
   ultra: { name: 'Ultra', near: 2, lite: 4, regionR: 4, shadow: 4096, shadowR: 92, traffic: 360, trafficR: 340, peds: 225, police: 12, pr: 2.0, fogFar: 3300, carHi: 50, carLo: 180, carFar: 520, crowdNear: 34, stream: 5, post: true, propR: 300, detailR: 280 },
 };
-const Q_ORDER = ['low', 'med', 'high', 'ultra'];
+const Q_ORDER = ['vlow', 'low', 'med', 'high', 'ultra'];
 /* v21 : mode « Fluidité » — même niveau de qualité, mais vue raccourcie : brouillard à 700 m, un seul anneau de secteurs détaillés,
    silhouettes de ville sur 1 région autour du joueur ; la circulation et la foule gardent la même densité près du joueur
    (moins de monde là où on ne le verrait plus), petit mobilier dessiné jusqu'à 110 m */
@@ -21120,8 +21164,10 @@ const DeviceProfile = {
     // v46 : Safari sur iPad et iPhone ferme la page au-delà d'environ 1,5 Go : plafond « Moyenne » (moins de voitures, d'ombres, de détails)
     const apple = /apple/.test(I.gpu.toLowerCase()) || /iPad|iPhone|Macintosh/.test(typeof navigator !== 'undefined' ? navigator.userAgent : '');
     const sc = I.touch && apple ? Math.min(I.score, 1) : I.score;
-    let cap = Q_ORDER[sc], start = (I.phone || I.touch) && sc >= 2 ? Q_ORDER[sc - 1] : cap;
-    if (typeof Game !== 'undefined' && Game.fluid) { cap = Q_ORDER[Math.min(1, sc)]; start = 'low'; }   // Fluidité : Basse, Moyenne si l'appareil a de la marge
+    /* v65 : score 0..3 → plafond sur 5 niveaux (0 = Faible, 1 = Moyen, 2 = Haut, 3 = Ultra) ;
+       sur tactile on part un cran sous le plafond, comme avant */
+    let cap = Q_ORDER[Math.min(4, sc + 1)], start = (I.phone || I.touch) && sc + 1 >= 3 ? Q_ORDER[Math.min(4, sc)] : cap;
+    if (typeof Game !== 'undefined' && Game.fluid) { cap = Q_ORDER[Math.min(2, sc + 1)]; start = 'low'; }   // Fluidité : Faible, Moyen si l'appareil a de la marge
     return { start, cap };
   },
 };
@@ -21243,7 +21289,7 @@ const Game = {
     }
     this.scene.fog.far = q.fogFar;
     if (typeof Horizon !== 'undefined' && Horizon.meshes) for (const m of Horizon.meshes) m.layers.set(q.fluid ? 1 : 0);   // Fluidité : silhouettes lointaines (entièrement dans le brouillard) non dessinées
-    if (this.rain) this.rain.geometry.setDrawRange(0, ({ low: 900, med: 1600, high: 2600, ultra: 2600 })[k] * 2);
+    if (this.rain) this.rain.geometry.setDrawRange(0, ({ vlow: 600, low: 900, med: 1600, high: 2600, ultra: 2600 })[k] * 2);
     if (Flora.ready) Flora.setQuality(k);
     if (!initial) UIHooks.toast('Qualité : ' + q.name);
   },
@@ -21251,6 +21297,20 @@ const Game = {
     if (!this.renderer) return;
     const pr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, this.q.pr) * this.prScale * ((Settings.c && Settings.c.res) || 1));
     if (Math.abs(this.renderer.getPixelRatio() - pr) > 1e-3) this.renderer.setPixelRatio(pr);
+  },
+  /* v65 : reflets en % (menu → Graphismes → Reflets, 0 à 100 %) — met à l'échelle l'intensité
+     des reflets de l'environnement (envMap) sur la peinture et les vitres de la voiture, l'eau
+     et les routes mouillées. 0 % = reflets coupés, 100 % = reflets au maximum. */
+  applyReflections() {
+    const pct = Settings.c ? clamp(Settings.c.refl === undefined ? 1 : Settings.c.refl, 0, 1) : 1;
+    this.reflK = pct;
+    const set = (m, base) => {
+      if (!m) return;
+      if (m.userData._envBase === undefined) m.userData._envBase = (base !== undefined ? base : m.envMapIntensity);
+      m.envMapIntensity = m.userData._envBase * pct;
+    };
+    set(M.water, 0.55); set(M.carGlass, 1.5);
+    if (this.car && this.car.mats) { set(this.car.mats.paint, 1.3); set(this.car.mats.glass, 1.7); }
   },
   initRenderer(canvas) {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_PHONE || (DeviceProfile.info && DeviceProfile.info.score >= 3), powerPreference: 'high-performance' });
@@ -21264,6 +21324,7 @@ const Game = {
     PostFX.init(r);
     if (Flora.ready) Flora.attachRenderer(r);
     this.setQuality(this.qKey, true);
+    this.applyReflections();   // v65 : reflets selon le réglage (0-100 %)
     this.resize(); Perf.applyPending(this); Perf.guard(r); Perf.armed = true;
     // perte du contexte WebGL (mémoire GPU saturée sur téléphone, onglet en arrière-plan) : on la signale et on laisse Three.js restaurer
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); Perf.contextLost = (Perf.contextLost || 0) + 1; UIHooks.toast('Affichage interrompu par le téléphone : reprise…'); }, false);
@@ -21345,7 +21406,7 @@ const Game = {
     }
     // routes mouillées
     const wr = Env.wet;
-    for (const m of [M.asphalt, M.asphaltW, M.lane, M.countryRoad, M.sidewalk]) if (m) { m.roughness = lerp(m === M.sidewalk ? 0.88 : 0.92, m === M.sidewalk ? 0.5 : 0.42, wr); m.metalness = 0; m.envMapIntensity = lerp(1, 0.55, wr); m.color.setScalar(lerp(1, m === M.sidewalk ? 0.72 : 0.55, wr)); }
+    for (const m of [M.asphalt, M.asphaltW, M.lane, M.countryRoad, M.sidewalk]) if (m) { m.roughness = lerp(m === M.sidewalk ? 0.88 : 0.92, m === M.sidewalk ? 0.5 : 0.42, wr); m.metalness = 0; m.envMapIntensity = lerp(1, 0.55, wr) * (this.reflK === undefined ? 1 : this.reflK); m.color.setScalar(lerp(1, m === M.sidewalk ? 0.72 : 0.55, wr)); }
     // feux tricolores
     for (let ax = 0; ax < 2; ax++) { const ph = lightPhase(ax, Traffic.t); M.tl[ax][0].emissiveIntensity = ph === 'R' ? 3 : 0.02; M.tl[ax][1].emissiveIntensity = ph === 'Y' ? 3 : 0.02; M.tl[ax][2].emissiveIntensity = ph === 'G' ? 3 : 0.02; }
     IM.window.color.setRGB(lerp(0.05, 0.75, day), lerp(0.07, 0.85, day), lerp(0.14, 0.95, day));
@@ -22491,12 +22552,23 @@ const Fountains = {
    ===================================================================== */
 
 /* fiche Vehicle à partir d'un modèle CAR_TYPES */
+/* v65 : réglage des pneus par voiture (modèle bicyclette + Pacejka) — chaque voiture a sa
+   propre chauffe des pneus, son retour de volant et sa montée en pression des freins :
+   les sportives chauffent moins vite et reviennent plus fort, les utilitaires l'inverse. */
+const TYRE_TUNE = {
+  city: { tyreHeat: 1.15, steerReturn: 0.9, brakeRamp: 7 }, hatch: { tyreHeat: 1.1, steerReturn: 0.95, brakeRamp: 7 },
+  sedan: { tyreHeat: 1.0, steerReturn: 1.0, brakeRamp: 8 }, wagon: { tyreHeat: 1.0, steerReturn: 1.0, brakeRamp: 8 },
+  suv: { tyreHeat: 1.2, steerReturn: 0.8, brakeRamp: 7 }, coupe: { tyreHeat: 0.75, steerReturn: 1.3, brakeRamp: 10 },
+  sport: { tyreHeat: 0.65, steerReturn: 1.35, brakeRamp: 11 }, pickup: { tyreHeat: 1.25, steerReturn: 0.75, brakeRamp: 6 },
+  van: { tyreHeat: 1.25, steerReturn: 0.75, brakeRamp: 6 }, bus: { tyreHeat: 1.3, steerReturn: 0.7, brakeRamp: 5 },
+};
 function vehicleSpec(type) {
   const S = CAR_TYPES[type], D = S.drive;
   const zF = S.L / 2 - S.fo, zR = zF - S.wb;
   const wf = D.wf || (D.drive === 'fwd' ? 0.6 : D.drive === 'rwd' ? 0.49 : 0.55); // part du poids sur l'avant
   const a = S.wb * (1 - wf), b = S.wb * wf, cgZ = zF - a;
   const c = S.L / 2 - Math.min(1.1, S.L * 0.22);
+  const TT = TYRE_TUNE[type] || {};
   return {
     mass: D.mass, L: S.wb, a, b, track: D.track, cgH: D.cgH, wheelR: S.wR, maxSteer: D.maxSteer, I: D.I,
     drag: D.drag, rr: S.bus ? 1.6 : 1, maxT: D.maxT, idle: D.idle || 850, redline: D.redline, upRpm: D.upRpm, downRpm: D.downRpm || D.redline * 0.42,
@@ -22504,6 +22576,7 @@ function vehicleSpec(type) {
     rad: S.W / 2, circles: S.bus ? [4.4 - cgZ, 1.5 - cgZ, -1.5 - cgZ, -4.4 - cgZ] : [c - cgZ, -cgZ, -c - cgZ],
     grip: D.grip, cornerF: D.cornerF, cornerR: D.cornerR * 1.12, downforce: D.downforce || 0, steerRate: D.steerRate, thrRise: D.thrRise || 2.4,
     abs: 0.88, tc: 0.75, esc: 1.0, brakeBias: D.cgH > 0.6 ? 0.76 : 0.71, cgZ, len: S.L, W: S.W, reach: S.L / 2 + 0.6, carType: type,
+    tyreHeat: TT.tyreHeat || 1, steerReturn: TT.steerReturn || 1, brakeRamp: TT.brakeRamp || 8,
   };
 }
 
@@ -25991,7 +26064,7 @@ const ShopWin = {
       s.dist = c.dist; s.door = c.door; s.front = c.front;
     }
     // portails : les commerces les plus proches, de face et devant la caméra
-    const maxP = G.qKey === 'low' || G.fluid || !PostFX.on ? 0 : G.qKey === 'med' ? 1 : 2;   // Fluidité : fausse pièce seulement
+    const maxP = (G.qKey === 'low' || G.qKey === 'vlow') || G.fluid || !PostFX.on ? 0 : G.qKey === 'med' ? 1 : 2;   // Fluidité : fausse pièce seulement
     const pc = this.slots.filter(s => s.key && s.door && SW_KINDS.has(s.b.acc.kind) && s.dist < 28 && s.front > 0.1).sort((a, b) => a.dist - b.dist).slice(0, maxP);
     for (const s of this.slots) s.portal = pc.includes(s) && Interior.cache.has(s.b.id);
     // intérieur à préparer : au plus un toutes les 1,2 s (évite les à-coups)
@@ -27953,7 +28026,7 @@ const SETTINGS_KEY = 'asphalte.settings';
 const Settings = {
   c: null,
   defaults() {
-    return { shadows: 'auto', view: 1, res: 1, traffic: 1, peds: 1, post: 'auto', look: 'real', mblur: true, ssr: true, rays: true,
+    return { shadows: 'auto', view: 1, res: 1, traffic: 1, peds: 1, post: 'auto', look: 'real', mblur: true, ssr: true, rays: true, refl: 1,
       master: 0.7, engine: 1, weapons: 1, ambient: 1, music: 1,
       sens: 1, invertY: false, btn: 1, assist: true,
       minimap: true, unit: 'kmh', hints: true, bubbles: true, clip: 'auto' };
@@ -27985,6 +28058,7 @@ const Settings = {
     if (k === 'clip' && typeof Clip !== 'undefined') Clip.reconfig();
     if (!k || ['shadows', 'view', 'traffic', 'peds', 'post'].includes(k)) { if (typeof Game !== 'undefined' && Game.renderer && k) Game.setQuality(Game.qKey); }
     if (!k || k === 'res') { if (typeof Game !== 'undefined' && Game.renderer) Game.applyPR(); }
+    if (!k || k === 'refl') { if (typeof Game !== 'undefined' && Game.renderer) Game.applyReflections(); }
     if (!k || ['master', 'engine', 'weapons', 'ambient', 'music'].includes(k)) this.applySound();
     if (!k || k === 'btn') document.body.style.setProperty('--bs', c.btn);
     if (!k || k === 'minimap') { const m = document.getElementById('mapwrap'); if (m) m.style.visibility = c.minimap ? '' : 'hidden'; }
@@ -28005,6 +28079,7 @@ const Settings = {
     const pane = {
       gfx: S('Rendu', 'look', [['real', 'Ultra réaliste'], ['classic', 'Classique']])
         + T('Flou de mouvement', 'mblur', 'Ordinateur, qualité Haute ou Ultra') + T('Reflets au sol', 'ssr', 'Chaussée mouillée, flaques, lumières de la ville la nuit (ordinateur, Haute ou Ultra)') + T('Rayons de soleil', 'rays', 'À travers les bâtiments et les arbres')
+        + R('Reflets', 'refl', 0, 1, 0.05, pct)   // v65 : intensité des reflets (peinture, vitres, eau, routes mouillées), 0 à 100 %
         + S('Ombres', 'shadows', [['auto', 'Selon la qualité'], ['off', 'Désactivées'], ['on', 'Toujours']])
         + R('Distance de vue', 'view', 0.6, 1.4, 0.1, pct) + R('Résolution', 'res', 0.5, 1, 0.05, pct)
         + R('Voitures en circulation', 'traffic', 0.3, 1.3, 0.1, pct) + R('Passants', 'peds', 0.3, 1.3, 0.1, pct)
@@ -28023,7 +28098,7 @@ const Settings = {
     for (const k in pane) { const el = document.getElementById('set-' + k); if (el) el.innerHTML = pane[k]; }
     host.querySelectorAll('.st-seg button').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.k; this.set(k, b.dataset.v); b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); });
     host.querySelectorAll('input[type=range]').forEach(inp => { const k = inp.dataset.k, out = inp.nextElementSibling, fmt = k === 'sens' ? (v) => v.toFixed(2) + ' ×' : pct;
-      inp.oninput = () => { out.textContent = fmt(+inp.value); if (['master', 'engine', 'weapons', 'ambient', 'music', 'btn', 'res'].includes(k)) this.set(k, +inp.value); else this.c[k] = +inp.value; };
+      inp.oninput = () => { out.textContent = fmt(+inp.value); if (['master', 'engine', 'weapons', 'ambient', 'music', 'btn', 'res', 'refl'].includes(k)) this.set(k, +inp.value); else this.c[k] = +inp.value; };
       inp.onchange = () => this.set(k, +inp.value); });
     host.querySelectorAll('.st-tog').forEach(b => b.onclick = () => { const k = b.dataset.t, v = !this.c[k]; this.set(k, v); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); });
     this.showTab(this.tab);
