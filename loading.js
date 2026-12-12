@@ -28,6 +28,7 @@
   ];
 
   var QDESC = {
+    vlow: 'Minimum · très fluide · vue très courte · pas d\'ombres',
     low: 'Fluide partout · ombres coupées · vue courte',
     med: 'Équilibrée · ombres moyennes · circulation normale',
     high: 'Détaillée · ombres nettes · vue lointaine',
