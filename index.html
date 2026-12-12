@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="style.css?v=65a">
 <link rel="stylesheet" href="launcher.css?v=65a">
 <link rel="stylesheet" href="race.css?v=66a">
-<link rel="stylesheet" href="loading.css?v=67a">
+<link rel="stylesheet" href="race-plus.css?v=68a">
+<link rel="stylesheet" href="loading.css?v=68a">
 <link rel="stylesheet" href="keys.css?v=65a">
 </head>
 <body>
@@ -19,19 +20,7 @@
 <canvas id="c"></canvas>
 
 <!-- écran de chargement animé : lancement, changement de qualité, course (voir loading.js) -->
-<div id="vy-loading" class="vy-loading" hidden role="status" aria-live="polite">
-  <div class="vy-load-bg" aria-hidden="true"></div>
-  <div class="vy-load-card">
-    <div class="vy-load-logo">VYRAZE</div>
-    <div class="vy-load-tag">La ville est à toi</div>
-    <div class="vy-load-spinner" aria-hidden="true"><i></i></div>
-    <div class="vy-load-bar"><i id="vy-load-fill"></i></div>
-    <div class="vy-load-step" id="vy-load-step">Chargement…</div>
-    <div class="vy-load-detail" id="vy-load-detail"></div>
-    <div class="vy-load-tip" id="vy-load-tip"></div>
-    <button type="button" class="vy-load-retry" id="vy-load-retry" hidden>Recharger le jeu</button>
-  </div>
-</div>
+<div id="vy-loading" class="vy-loading" hidden role="status" aria-live="polite"></div>
 
 <div id="start">
   <div class="st-bg" aria-hidden="true"></div>
@@ -346,7 +335,8 @@ window.addEventListener('error', function (e) { var g = document.getElementById(
 <script src="cloud.js?v=65a"></script>
 <script src="game.js?v=65a"></script>
 <script src="race.js?v=66a"></script>
-<script src="loading.js?v=67a"></script>
+<script src="loading.js?v=68a"></script>
+<script src="race-plus.js?v=68a"></script>
 <script src="launcher.js?v=65a"></script>
 <script src="keys.js?v=65a"></script>
 </body>

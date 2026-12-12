@@ -272,6 +272,12 @@ const RaceMode = {
         const site = (typeof Missions !== 'undefined' && Missions.curbAt)
           ? Missions.curbAt(circuit.startX + ox, circuit.startZ + oz, R) : null;
         if (!site) continue;
+        /* Missions.curbAt ne renvoie pas le nœud « derrière » : on le déduit (l'autre bout du tronçon).
+           Sans lui, tous les essais plantaient et on retombait toujours sur le circuit de secours. */
+        if (!site.back) {
+          const mz = site.z / Bv, mx = site.x / Bv, onX = Math.abs(Math.abs(mz - Math.floor(mz)) - 0.5) < 0.02;
+          site.back = onX ? [site.node[0], Math.round(2 * mz - site.node[1])] : [Math.round(2 * mx - site.node[0]), site.node[1]];
+        }
         let nodes = [site.node], cur = site.node, x = cur[0] * Bv, z = cur[1] * Bv, yaw = site.yaw, ok = true;
         for (let leg = 0; leg < 3 && ok; leg++) {
           const d = Missions.pickDest(x, z, 480, 760, R, yaw);
@@ -288,7 +294,14 @@ const RaceMode = {
         }
         if (!ok) continue;
         /* retour au départ : on ferme la boucle */
-        const backNs = Route.search(cur, site.node);
+        /* Le chemin le plus court pour rentrer repasse toujours par l'aller : on pénalise les rues déjà prises
+           (et celle de la ligne de départ) pour que la boucle revienne par d'autres rues. */
+        const penSave = Route.pen, penBack = new Map(); let backNs = null;
+        try {
+          const all = [site.back].concat(nodes);
+          for (let q = 1; q < all.length; q++) { const a = all[q - 1], b = all[q]; penBack.set(Route.segKey(a[0], a[1], b[0], b[1]), 6000); }
+          Route.pen = penBack; backNs = Route.search(cur, site.node);
+        } catch (e) { backNs = null; } finally { Route.pen = penSave; }
         if (!backNs || backNs.length < 3) continue;
         const seen2 = new Set(nodes.map(n => n[0] + ',' + n[1]));
         if (backNs.slice(1, -1).some(n => seen2.has(n[0] + ',' + n[1]))) continue;

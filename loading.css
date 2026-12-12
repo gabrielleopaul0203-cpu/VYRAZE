@@ -1,45 +1,92 @@
-/* ===== Vyraze : écran de chargement (loading.css) =====
-   Plein écran, au-dessus du menu pause (z 40) et de l'écran-titre (z 60) :
-   quand il est visible, on ne voit plus un écran figé ou noir, mais le
-   logo VYRAZE, une animation et ce qui est en train de charger. */
+/* ===== Vyraze : écran de chargement unique (loading.css) =====
+   Plein écran, au-dessus du menu pause (z 40), de l'écran-titre (z 60) et du
+   panneau de course (z 65). Mêmes couleurs que le lanceur et le mode Course :
+   orange -> rose -> violet, avec le soleil et la skyline de Port-Azur.
+   Seules les propriétés transform / opacity s'animent : elles tournent sur le
+   compositeur du navigateur, donc l'écran reste vivant même si le jeu fige. */
 #vy-loading{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;
-  background:#050509;color:#fff;font-family:var(--font);
+  background:#050509;color:#fff;font-family:var(--font,system-ui);
   transition:opacity .35s ease,visibility .35s ease}
 #vy-loading[hidden]{display:none}
 #vy-loading.vy-out{opacity:0;visibility:hidden;pointer-events:none}
 .vy-load-bg{position:absolute;inset:0;background:
-  radial-gradient(60% 50% at 50% 55%,rgba(255,61,127,.22),rgba(138,63,252,.10) 45%,rgba(5,5,9,0) 75%),
-  radial-gradient(40% 30% at 20% 90%,rgba(255,154,60,.14),rgba(5,5,9,0) 70%),
-  linear-gradient(180deg,#0d0f12 0%,#14101f 60%,#0d0f12 100%);
-  animation:vyLoadGlow 5s ease-in-out infinite alternate}
-@keyframes vyLoadGlow{from{opacity:.6;transform:scale(1)}to{opacity:1;transform:scale(1.06)}}
-.vy-load-card{position:relative;z-index:1;text-align:center;display:grid;gap:14px;justify-items:center;padding:0 20px;max-width:min(560px,92vw)}
-.vy-load-logo{font-family:var(--disp);font-stretch:125%;font-weight:900;font-style:italic;
-  font-size:clamp(56px,12vw,120px);line-height:.9;letter-spacing:.01em;
+  radial-gradient(70% 55% at 50% 100%,rgba(255,138,60,.34),rgba(255,61,127,.16) 45%,rgba(5,5,9,0) 75%),
+  radial-gradient(50% 40% at 85% 10%,rgba(138,63,252,.20),rgba(5,5,9,0) 70%),
+  linear-gradient(180deg,#0b0c14 0%,#161024 55%,#2a1230 100%);
+  will-change:opacity;animation:vyLoadGlow 4s ease-in-out infinite alternate}
+@keyframes vyLoadGlow{from{opacity:.75}to{opacity:1}}
+.vy-load-sun{position:absolute;left:50%;bottom:-18vmin;width:56vmin;height:56vmin;margin-left:-28vmin;border-radius:50%;
+  background:radial-gradient(circle at 50% 40%,#ffd27a 0%,#ff8a3c 38%,#ff3d7f 70%,rgba(255,61,127,0) 72%);
+  opacity:.55;will-change:transform;animation:vySun 6s ease-in-out infinite alternate}
+@keyframes vySun{from{transform:translateY(0) scale(1)}to{transform:translateY(-2vmin) scale(1.04)}}
+.vy-load-sky{position:absolute;left:0;right:0;bottom:0;width:100%;height:22vh;min-height:90px;pointer-events:none}
+.vy-load-card{position:relative;z-index:1;text-align:center;display:grid;gap:12px;justify-items:center;padding:0 20px 8vh;max-width:min(580px,94vw)}
+.vy-load-logo{font-family:var(--disp,system-ui);font-stretch:125%;font-weight:900;font-style:italic;
+  font-size:clamp(48px,10vw,104px);line-height:.9;letter-spacing:.01em;
   background:linear-gradient(100deg,#ff9a3c 0%,#ff3d7f 45%,#8a3ffc 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 0 26px rgba(255,61,127,.35));
   animation:vyLoadPop .7s cubic-bezier(.2,.8,.2,1) both}
-@keyframes vyLoadPop{from{opacity:0;transform:scale(.92);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
-.vy-load-tag{font:700 clamp(11px,1.4vw,15px)/1 var(--font);letter-spacing:.5em;text-transform:uppercase;color:#e9eaf2;opacity:.9}
-.vy-load-spinner{width:64px;height:64px;margin-top:6px}
-.vy-load-spinner i{display:block;width:100%;height:100%;border-radius:50%;
-  border:5px solid rgba(255,255,255,.15);border-top-color:#ff3d7f;border-right-color:#ff9a3c;
-  animation:vySpin 1s linear infinite}
+@keyframes vyLoadPop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.vy-load-tag{font:700 clamp(11px,1.4vw,14px)/1 var(--font,system-ui);letter-spacing:.5em;text-transform:uppercase;color:#e9eaf2;opacity:.9}
+
+/* ce qui est choisi : qualité, ou circuit + voiture */
+.vy-load-ctx{display:flex;align-items:center;gap:14px;margin-top:4px;padding:10px 18px 10px 14px;border-radius:16px;
+  background:rgba(12,10,22,.66);border:1px solid rgba(255,255,255,.16);border-left:4px solid #ff3d7f;
+  box-shadow:0 10px 36px rgba(0,0,0,.45);text-align:left;max-width:100%;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.vy-load-ctx[hidden]{display:none}
+.vy-ctx-car{width:clamp(96px,22vw,150px);flex:none}
+.vy-ctx-car svg{display:block;width:100%;height:auto}
+.vy-ctx-txt{display:grid;gap:2px;min-width:0}
+.vy-ctx-txt small{font:800 11px/1 var(--font,system-ui);letter-spacing:.22em;text-transform:uppercase;color:#ffb020}
+.vy-ctx-txt b{font:900 clamp(20px,3.4vw,28px)/1.1 var(--disp,system-ui);letter-spacing:.02em}
+.vy-ctx-txt span{font:600 13px/1.35 var(--font,system-ui);color:#c6c8d6}
+.vy-ctx-txt span:empty{display:none}
+
+.vy-load-spin{width:56px;height:56px;margin-top:2px;will-change:transform;animation:vySpin 1s linear infinite}
+.vy-load-spin i{display:block;width:100%;height:100%;border-radius:50%;
+  border:5px solid rgba(255,255,255,.15);border-top-color:#ff3d7f;border-right-color:#ff9a3c}
 @keyframes vySpin{to{transform:rotate(360deg)}}
-#vy-loading.vy-err .vy-load-spinner{display:none}
-.vy-load-bar{width:min(340px,72vw);height:8px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}
-.vy-load-bar i{display:block;height:100%;width:0;border-radius:99px;
-  background:linear-gradient(90deg,#ff9a3c,#ff3d7f,#8a3ffc);transition:width .3s ease}
-.vy-load-bar i.vy-indet{width:40%;animation:vyIndet 1.4s ease-in-out infinite}
-@keyframes vyIndet{0%{margin-left:-40%}100%{margin-left:100%}}
-.vy-load-step{font:800 clamp(16px,2.2vw,21px)/1.3 var(--font);color:#fff;min-height:1.3em}
+#vy-loading.vy-err .vy-load-spin{display:none}
+
+/* barre : remplissage par scaleX (compositeur), reflet qui défile en continu */
+.vy-load-bar{position:relative;width:min(380px,76vw);height:9px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}
+.vy-load-bar i{position:absolute;inset:0;border-radius:99px;transform-origin:left center;transform:scaleX(0);
+  background:linear-gradient(90deg,#ff9a3c,#ff3d7f,#8a3ffc);transition:transform .35s ease;will-change:transform}
+.vy-load-bar u{position:absolute;top:0;bottom:0;left:0;width:34%;border-radius:99px;text-decoration:none;
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));
+  will-change:transform;animation:vyShine 1.3s ease-in-out infinite}
+@keyframes vyShine{from{transform:translateX(-110%)}to{transform:translateX(300%)}}
+.vy-load-bar.vy-indet i{transform:scaleX(.4);animation:vyIndet 1.4s ease-in-out infinite}
+@keyframes vyIndet{0%{transform:translateX(-100%) scaleX(.4)}100%{transform:translateX(250%) scaleX(.4)}}
+
+.vy-load-step{font:800 clamp(16px,2.2vw,21px)/1.3 var(--font,system-ui);color:#fff;min-height:1.3em}
 #vy-loading.vy-err .vy-load-step{color:#ff9a9a}
-.vy-load-detail{font:500 14px/1.5 var(--font);color:#c6c8d6;max-width:46ch;min-height:1.5em}
-.vy-load-tip{font:500 12.5px/1.5 var(--font);color:#8e90a6;min-height:1.5em}
+
+/* liste d'étapes : ✓ faites, ● en cours, ○ à venir */
+.vy-load-steps{list-style:none;margin:0;padding:0;display:grid;gap:5px;justify-items:start}
+.vy-load-steps[hidden]{display:none}
+.vy-load-steps li{display:flex;align-items:center;gap:9px;font:600 13.5px/1.3 var(--font,system-ui);color:#8e90a6}
+.vy-load-steps li i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.28);box-sizing:border-box;flex:none}
+.vy-load-steps li.cur{color:#fff}
+.vy-load-steps li.cur i{border-color:#ff3d7f;background:radial-gradient(circle,#ff3d7f 0 38%,transparent 42%);animation:vyPulse 1s ease-in-out infinite}
+.vy-load-steps li.done{color:#bfeccf}
+.vy-load-steps li.done i{border-color:#37d67a;background:#37d67a;position:relative}
+.vy-load-steps li.done i::after{content:"";position:absolute;left:3px;top:0;width:4px;height:8px;border:solid #07110b;border-width:0 2px 2px 0;transform:rotate(45deg)}
+@keyframes vyPulse{50%{opacity:.45}}
+
+.vy-load-detail{font:500 14px/1.5 var(--font,system-ui);color:#c6c8d6;max-width:46ch;min-height:1.5em}
+.vy-load-tip{font:500 12.5px/1.5 var(--font,system-ui);color:#9a9cb0;min-height:1.5em}
 .vy-load-retry{appearance:none;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;
-  font:700 15px var(--font);color:#1a1205;background:linear-gradient(90deg,#ff9a3c,#ff3d7f)}
+  font:700 15px var(--font,system-ui);color:#1a1205;background:linear-gradient(90deg,#ff9a3c,#ff3d7f)}
 .vy-load-retry[hidden]{display:none}
+
+@media (max-height:620px){
+  .vy-load-card{gap:8px;padding-bottom:3vh}
+  .vy-load-logo{font-size:clamp(36px,8vw,64px)}
+  .vy-load-tip,.vy-load-tag{display:none}
+}
 @media (prefers-reduced-motion:reduce){
-  .vy-load-bg,.vy-load-logo,.vy-load-spinner i,.vy-load-bar i.vy-indet{animation-duration:.01s;animation-delay:0s}
+  .vy-load-bg,.vy-load-sun,.vy-load-logo,.vy-load-spin,.vy-load-bar u,.vy-load-bar.vy-indet i,.vy-load-steps li.cur i{animation-duration:.01s;animation-delay:0s;animation-iteration-count:1}
 }
