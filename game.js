@@ -6425,9 +6425,10 @@ function buildRealCarGeo(key, lod) {
   }
   return acc.build();
 }
-function buildCarGeo(type, lod) {
+function buildCarGeo(type, lod, glb) {
   const hi = lod === 0, far = lod === 2;
   const S = CAR_TYPES[type], CM = carMatPalette(), acc = new CarAcc();
+  if (glb && typeof CarModels !== 'undefined') { const g = CarModels.geo(type, lod); if (g) return g; }   /* course : vrai modèle 3D (car-models.js), sinon voiture procédurale */
   if (S.real) { const g = buildRealCarGeo(S.real, lod); if (g) return g; }
   const L = S.L, zF = L / 2 - S.fo, zR = zF - S.wb, hw = S.W / 2 / (1 + (S.flare || 0));
   const top = pchip(S.top);
@@ -6811,10 +6812,10 @@ function wheelGeoParts(S, lod) {
 /* ---------------- bibliothèque (construction paresseuse) ---------------- */
 const CarLib = {
   geo: {}, stats: {},
-  get(type, lod = 0) {
+  get(type, lod = 0, glb = false) {
     if (lod === true) lod = 0; else if (lod === false) lod = 1;
-    const k = type + ':' + lod;
-    if (!this.geo[k]) { const t0 = performance.now(); this.geo[k] = buildCarGeo(type, lod); this.stats[k] = { ms: performance.now() - t0, tris: this.geo[k].attributes.position.count / 3 }; }
+    const k = (glb ? 'g:' : '') + type + ':' + lod;
+    if (!this.geo[k]) { const t0 = performance.now(); this.geo[k] = buildCarGeo(type, lod, glb); this.stats[k] = { ms: performance.now() - t0, tris: this.geo[k].attributes.position.count / 3 }; }
     return this.geo[k];
   },
 };
@@ -6840,7 +6841,7 @@ function makeCarMesh(type, colorHex) {
 function carMeshLOD(mm, dist) {
   if (!mm.mesh || !mm.type) return;
   const lod = dist < Math.max(CarPool.hiDist * 1.2, mm.dgeo ? 75 : 0) ? 0 : dist < CarPool.loDist ? 1 : 2;   // v24 : une voiture abîmée garde ses bosses plus loin
-  if (lod !== mm.lod) { mm.lod = lod; mm.mesh.geometry = lod === 0 && mm.dgeo ? mm.dgeo : CarLib.get(mm.type, lod); mm.mesh.castShadow = lod === 0 || CarPool.loShadow; }
+  if (lod !== mm.lod) { mm.lod = lod; mm.mesh.geometry = lod === 0 && mm.dgeo ? mm.dgeo : CarLib.get(mm.type, lod, mm.glb); mm.mesh.castShadow = lod === 0 || CarPool.loShadow; }
   const see = !!mm.see && lod < 2 && !!mm.mat;
   if (see && !mm.glass) { mm.glass = new THREE.Mesh(mm.mesh.geometry, CarGlassMat.get(mm.mat)); mm.glass.renderOrder = 2; mm.glass.castShadow = false; }
   if (mm.glass) { mm.glass.geometry = mm.mesh.geometry; if (see && mm.glass.parent !== mm.mesh) mm.mesh.add(mm.glass); else if (!see && mm.glass.parent) mm.glass.parent.remove(mm.glass); }
@@ -26258,9 +26259,9 @@ const Crash = {
       recs.push(r); return r;
     };
     if (S.kind === 'cv4') {
-      const mm = S.mm, base = CarLib.get(mm.type, 0);
+      const mm = S.mm, base = CarLib.get(mm.type, 0, mm.glb);
       const r = add(mm.mesh, base, true, { paint: true });
-      mm.dgeo = r.geo; if (mm.lod !== 0) mm.mesh.geometry = CarLib.get(mm.type, mm.lod);
+      mm.dgeo = r.geo; if (mm.lod !== 0) mm.mesh.geometry = CarLib.get(mm.type, mm.lod, mm.glb);
       const W = r.geo.attributes.aWh.array, F = r.geo.attributes.aFx.array;   // copie subdivisée : mêmes indices que r
       for (let i = 0; i < r.n; i++) {
         if (W[i * 4 + 3] > 0.5) { r.skip[i] = 1; continue; }   // roues : jamais déformées
@@ -26641,7 +26642,7 @@ const Crash = {
         r.geo.computeBoundingSphere();
       }
     }
-    if (S.mm) { S.mm.dgeo = null; if (S.mm.mesh && S.mm.type) S.mm.mesh.geometry = CarLib.get(S.mm.type, S.mm.lod || 0); S.mm.u.uAmb.value = 0; }
+    if (S.mm) { S.mm.dgeo = null; if (S.mm.mesh && S.mm.type) S.mm.mesh.geometry = CarLib.get(S.mm.type, S.mm.lod || 0, S.mm.glb); S.mm.u.uAmb.value = 0; }
     const b = S.body; if (b) { if (b.step) { b.eng = 1; b.pull = 0; b.lampOut = null; } if (b.broken !== undefined) b.broken = false; }
     const i = this.queue.indexOf(D); if (i >= 0) this.queue.splice(i, 1);
     this.live.delete(D); D.cr = null;

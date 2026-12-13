@@ -326,7 +326,8 @@
       paint().then(function () {
         try { RaceMode.buildRoute(RaceMode.circuit()); } catch (e) { console.warn('chargement : tracé', e); }   /* mis en cache : startRace le réutilise */
         VyLoading.setStep(1, 45);
-        return paint();
+        /* vrai modèle 3D de la voiture (car-models.js) : on attend le fichier, au plus 12 s ; sinon voiture d'origine */
+        return (window.CarModels ? CarModels.ensure(ctx.car && ctx.car.type, 12000) : Promise.resolve(false)).then(paint, paint);
       }).then(function () {
         try { VyLoading._busy = false; orig(); } catch (e) { console.warn('chargement : départ de course', e); } finally { VyLoading._busy = true; }
         VyLoading.setStep(2, 80);

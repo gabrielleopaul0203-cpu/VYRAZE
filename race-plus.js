@@ -601,6 +601,7 @@
     G.on = true; G.run++; G.wrong = false; G.wrongT = 0; G.stuckT = 0;
     buildGuideUI(); showGuide(true);
     try { applyProfile(Game.player, R.carType); } catch (e) { console.warn('course+ : physique', e); }
+    try { if (window.CarModels) CarModels.apply(Game.car); } catch (e) { console.warn('course+ : modèle 3D', e); }
     try { buildRibbon(); } catch (e) { console.warn('course+ : ligne de guidage', e); }
     try { buildSigns(R.route); } catch (e) { console.warn('course+ : panneaux', e); }
     try { addColliders(); } catch (e) { console.warn('course+ : collisions', e); }
