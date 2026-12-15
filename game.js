@@ -28465,7 +28465,8 @@ const Online = {
     const a = Foot.app || {}, s = Career.s || {};
     const pres = { v: 1, ride: this.riding ? this.riding.peer : '', n: String(typeof Profile !== 'undefined' ? Profile.nickname() : (s.name || 'Joueur')).slice(0, 24), lv: Career.level || 1, host: this.host, s: this.myState(Game), ev: this.evs,
       ap: [a.female ? 1 : 0, a.skin, a.hair, a.top, a.bottom, a.sleeve, a.legLow, a.shoes, a.hairStyle || 'short', +(a.height || 1.78).toFixed(2)],
-      obj: this.host ? this.hostObjective() : null, inv: typeof Invite !== 'undefined' && Invite.viaLink ? 1 : 0, party: typeof Party !== 'undefined' ? Party.presence() : null };
+      obj: this.host ? this.hostObjective() : null, inv: typeof Invite !== 'undefined' && Invite.viaLink ? 1 : 0, party: typeof Party !== 'undefined' ? Party.presence() : null,
+      w: this.host && typeof WorldCfg !== 'undefined' ? WorldCfg.share() : null };   /* réglages de l'hôte (jour/nuit, heure) pour tous les invités : voir world.js */
     R.presence(pres).catch(() => { });
   },
   hostObjective() {
@@ -28487,6 +28488,7 @@ const Online = {
       if (r.pres && r.pres.ride === this.me && pr.ride !== this.me) this.sys(String(pr.n || 'Un joueur') + ' est descendu');
       r.pres = pr; r.name = String(pr.n || 'Joueur').slice(0, 24); r.lv = +pr.lv || 1; r.host = !!pr.host; r.st = pr.s; r.seen = performance.now();
       if (typeof Party !== 'undefined') Party.syncFrom(r);
+      if (r.host && typeof WorldCfg !== 'undefined') WorldCfg.fromHost(pr.w);
       if (r.host) this.objective = pr.obj && isFinite(pr.obj.x) ? { t: String(pr.obj.t || '').slice(0, 40), x: +pr.obj.x, z: +pr.obj.z, by: r.name } : null;
       if (Array.isArray(pr.ev)) for (const e of pr.ev) { if (!e || !(e.i > r.lastSeq)) continue; r.lastSeq = e.i; if (r.firstSync) this.handle(r, e); }
       r.firstSync = true;   // les événements déjà présents à l'arrivée ne sont pas rejoués
