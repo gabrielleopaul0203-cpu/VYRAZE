@@ -594,6 +594,7 @@
     if (!G.on || !this.active || !this.route) return;
     if (Game.paused) return;
     try { updateRibbon(dt); } catch (e) { G.mesh && (G.mesh.visible = false); }
+    try { if (window.CarModels) CarModels.tick(); } catch (e) { }
     try { updateGuide(dt); renderPips(); speedFx(dt); } catch (e) { }
   };
 

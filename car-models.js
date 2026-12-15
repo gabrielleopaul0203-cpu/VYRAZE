@@ -10,7 +10,8 @@
    - Si un fichier manque, ne se charge pas, ou si GLTFLoader est absent :
      la voiture procédurale d'origine est utilisée (aucun message d'erreur bloquant).
    - La « Saetta » (type 'super') est un modèle à part dans game.js (volant, écran,
-     phares propres) : elle n'est pas branchée dans cette passe.
+     phares propres) : le GLB remplace sa carrosserie et ses roues en vue extérieure ;
+     en vue cockpit / capot, le modèle d'origine (volant, écran) revient.
    Calibrage par voiture : CarModels.CFG (yaw en degrés, flip, paintHint…).
    ========================================================================== */
 (function () {
@@ -22,7 +23,9 @@
     super: 'super.glb',
   };
   /* types réellement branchés dans cette passe */
-  var ENABLED = { sport: 1, coupe: 1, muscle: 1, sedan2: 1, cross: 1, hatch2: 1, city: 1, suv: 1, pickup: 1 };
+  var ENABLED = { sport: 1, coupe: 1, muscle: 1, sedan2: 1, cross: 1, hatch2: 1, city: 1, suv: 1, pickup: 1, super: 1 };
+  /* dimensions des types qui n'ont pas d'entrée CAR_TYPES (la Saetta est un modèle à part dans game.js) */
+  var DIM = { super: { L: 4.65, W: 2.02 } };
   /* réglages par modèle : yaw (degrés, appliqué en plus de l'orientation auto), flip (avant/arrière inversés),
      xfit (0..1 : part de la correction de largeur), paintHint ([r,g,b] sRGB 0..255 : couleur de carrosserie du modèle) */
   var CFG = {};
@@ -92,6 +95,7 @@
   /* branche le modèle sur la voiture du joueur (G.car) ; sans effet si non prêt */
   CM.apply = function (car) {
     try {
+      if (car && car.mats && !car.mm) return CM.applySuper(car);
       var mm = car && car.mm, type = car && car.type;
       if (!mm || !mm.mesh || !enabled(type) || !CM.ready(type) || typeof CarLib === 'undefined') return false;
       mm.glb = true;
@@ -99,6 +103,44 @@
       if (mm.glass) mm.glass.geometry = mm.mesh.geometry;
       return true;
     } catch (e) { console.warn('modèles 3D : application', e); return false; }
+  };
+
+  /* ----- Saetta : modèle à part dans game.js (root + body + pivots de roues). On ajoute le GLB comme maillage
+     à shader du jeu, on cache la carrosserie et les roues d'origine tant que la caméra est extérieure ;
+     en vue cockpit / capot, on remet le modèle d'origine (volant, écran, tableau de bord). ----- */
+  var SUP = null;
+  CM.applySuper = function (car) {
+    try {
+      if (!CM.ready('super') || typeof makeCarMaterial !== 'function' || !car.root || !car.body) return false;
+      var mat = makeCarMaterial(); if (car.mats.paint && car.mats.paint.color) mat.userData.u.uPaint.value.copy(car.mats.paint.color);
+      var mesh = new THREE.Mesh(CM.geoByType.super, mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'glb-saetta';
+      /* recale sur la carrosserie d'origine (centre en z) */
+      car.root.updateMatrixWorld(true);
+      var bx = new THREE.Box3().setFromObject(car.body); if (bx.isEmpty() === false) { var rz = (bx.max.z + bx.min.z) / 2; if (isFinite(rz) && Math.abs(rz) < 1.5) mesh.position.z = rz; }
+      car.root.add(mesh);
+      SUP = { car: car, mesh: mesh, u: mat.userData.u, shown: null };
+      CM.tick();
+      return true;
+    } catch (e) { console.warn('modèles 3D : Saetta', e); return false; }
+  };
+  CM.tick = function () {
+    var S = SUP; if (!S) return;
+    try {
+      if (!S.car.root || !S.car.root.parent) { SUP = null; return; }
+      var interior = (typeof Cam !== 'undefined') && Cam.mode > 2;
+      if (S.shown !== !interior) {
+        S.shown = !interior; S.mesh.visible = S.shown; S.car.body.visible = !S.shown;
+        for (var i = 0; i < S.car.wheels.length; i++) S.car.wheels[i].pivot.visible = !S.shown;
+      }
+      var v = (typeof Game !== 'undefined') ? Game.player : null, u = S.u;
+      if (v && u) {
+        u.uSpin.value = (v.wheelRot || 0) % (Math.PI * 2); u.uSteer.value = v.delta || 0;
+        if (u.uBrake) u.uBrake.value = v.brake > 0.1 ? 1.8 : 0;
+        if (u.uHead && typeof CarPool !== 'undefined') u.uHead.value = CarPool.night * 2.4;
+        if (u.uTail && typeof CarPool !== 'undefined') u.uTail.value = 0.15 + CarPool.night * 0.9;
+        if (u.uDrl) u.uDrl.value = 0.6;
+      }
+    } catch (e) { SUP = null; }
   };
 
   /* ------------------------------ conversion ------------------------------ */
@@ -137,7 +179,7 @@
   }
 
   function convert(gltf, type) {
-    var S = (typeof CAR_TYPES !== 'undefined') ? CAR_TYPES[type] : null;
+    var S = ((typeof CAR_TYPES !== 'undefined') ? CAR_TYPES[type] : null) || DIM[type];
     if (!S || !gltf || !gltf.scene) return null;
     var cfg = CFG[type] || {};
     var scene = gltf.scene; scene.updateMatrixWorld(true);
@@ -212,7 +254,7 @@
     var W = Object.keys(wmap).map(function (k) { return wmap[k]; });
     /* un « wheel » qui englobe tout le véhicule n'est pas une roue : on ignore */
     var bigY = 0; tris.forEach(function (T) { T.v.forEach(function (p) { bigY = Math.max(bigY, p[1]); }); });
-    W = W.filter(function (w) { return (w.y1 - w.y0) < 0.6 * Math.max(1e-6, bigY) + 1e-6 && (w.x1 - w.x0) < 0.6 * (lenAlongX ? (bb.x1 - bb.x0) : (bb.x1 - bb.x0)) + 1e9; });
+    W = W.filter(function (w) { return (w.y1 - w.y0) < 0.95 * Math.max(1e-6, bigY) + 1e-6; });
     var fx = 0, fz = 1;   /* direction d'avant actuelle (axe monde) */
     var frontC = [], backC = [];
     W.forEach(function (w) {
@@ -242,12 +284,13 @@
     if (!(len > 1e-4 && wid > 1e-4 && hei > 1e-4)) return null;
     var s = S.L / len, kx = 1 + (Math.max(0.9, Math.min(1.1, S.W / (wid * s))) - 1) * (cfg.xfit === undefined ? 1 : cfg.xfit);
     var cx0 = (b2.x0 + b2.x1) / 2, cz0 = (b2.z0 + b2.z1) / 2, y0 = b2.y0;
-    function fin(p) { return [(p[0] - cx0) * s * kx, (p[1] - y0) * s, (p[2] - cz0) * s]; }
+    var sy = s * (cfg.sy || 1);
+    function fin(p) { return [(p[0] - cx0) * s * kx, (p[1] - y0) * sy, (p[2] - cz0) * s]; }
     tris.forEach(function (T) {
       T.v = T.v.map(fin);
       T.n = T.n.map(function (n) { var x = n[0] / kx, l = Math.hypot(x, n[1], n[2]) || 1; return [x / l, n[1] / l, n[2] / l]; });
     });
-    var H = hei * s, Lh = S.L;
+    var H = hei * sy, Lh = S.L;
 
     /* --- 4. classement des triangles (rôles) --- */
     tris.forEach(function (T) {
@@ -262,11 +305,12 @@
       if (T.wheel || T.glassMat || T.emi) return;
       var L = lum(T.col); if (L < 0.025) return;
       var key = Math.round(Math.pow(T.col[0], 0.45) * 8) + ',' + Math.round(Math.pow(T.col[1], 0.45) * 8) + ',' + Math.round(Math.pow(T.col[2], 0.45) * 8);
-      var b = buckets[key] || (buckets[key] = { a: 0, c: [0, 0, 0] });
-      b.a += T.area; b.c[0] += T.col[0] * T.area; b.c[1] += T.col[1] * T.area; b.c[2] += T.col[2] * T.area;
+      var b = buckets[key] || (buckets[key] = { a: 0, c: [0, 0, 0], w: 0 });
+      var wgt = T.area * (sat(T.col) > 0.35 ? 1 : 0.12);   /* la carrosserie est colorée : gris / noir = bas de caisse, pare-chocs… */
+      b.w += wgt; b.a += T.area; b.c[0] += T.col[0] * T.area; b.c[1] += T.col[1] * T.area; b.c[2] += T.col[2] * T.area;
     });
     var ref = null, bestA = 0;
-    Object.keys(buckets).forEach(function (k) { var b = buckets[k]; if (b.a > bestA) { bestA = b.a; ref = [b.c[0] / b.a, b.c[1] / b.a, b.c[2] / b.a]; } });
+    Object.keys(buckets).forEach(function (k) { var b = buckets[k]; if (b.w > bestA) { bestA = b.w; ref = [b.c[0] / b.a, b.c[1] / b.a, b.c[2] / b.a]; } });
     if (cfg.paintHint) ref = [lin2(cfg.paintHint[0] / 255), lin2(cfg.paintHint[1] / 255), lin2(cfg.paintHint[2] / 255)];
     var tol = 0.1 + 0.25 * Math.max(0, lum(ref || [0, 0, 0]));   /* tolérance de teinte (variantes ombrées de la carrosserie) */
 
@@ -278,7 +322,8 @@
       if (T.emi || RX_TAIL.test(nm) && z < 0) return z > 0 ? 'head' : 'tail';
       if (RX_LIGHT.test(nm) && !RX_WHEEL.test(nm)) return z > 0 ? 'head' : 'tail';
       if (ref && dist(c, ref) < tol && L > 0.02) return 'paint';
-      if (c[2] >= c[0] * 1.06 && L < 0.25 && y > H * 0.36 && T.n[0][1] > -0.3) return 'glass';
+      if (c[2] >= c[0] * 1.06 && L < 0.25 && y > H * 0.56 && T.n[0][1] > -0.3) return 'glass';   /* en dessous : passages de roue / bas de caisse gris-bleu = garniture */
+      if (c[2] >= c[0] * 1.03 && L > 0.35 && sat(c) < 0.5 && y > H * 0.5 && T.n[0][1] > -0.3 && !(ref && dist(c, ref) < tol)) return 'glass';   /* vitres claires (palette Kenney) */
       if (z > Lh * 0.36 && y < H * 0.78 && L > 0.5 && sat(c) < 0.55) return 'head';
       if (z < -Lh * 0.36 && c[0] > 0.22 && c[0] > c[1] * 2 && c[0] > c[2] * 2) return 'tail';
       if (L < 0.04) return 'black';
@@ -299,7 +344,7 @@
       var ctr = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2];
       /* une vraie roue : plus haute que large, proche du sol, pas plus grande que ~60 % de la hauteur */
       var dy = mx[1] - mn[1], dz = mx[2] - mn[2];
-      if (!(dy > 0.12 && dy < H * 0.62 && Math.abs(dy - dz) < Math.max(dy, dz) * 0.35 && ctr[1] < H * 0.5)) { w.bad = true; return; }
+      if (!(dy > 0.12 && dy < H * 0.95 && Math.abs(dy - dz) < Math.max(dy, dz) * 0.35 && ctr[1] < H * 0.6)) { w.bad = true; return; }
       w.ctr = ctr; w.kind = ctr[2] > 0 ? 2 : 1; wheels.push(w);
     });
     /* garde 4 roues au plus (les 4 plus proches du sol / des extrémités) */

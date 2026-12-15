@@ -22,4 +22,8 @@ Sources :
 - Classic Muscle car, Lexyc16 (CC BY 4.0) : https://sketchfab.com/3d-models/classic-muscle-car-641efc889e5f4543bae51d0922e6f4b3
 - Mini Car – Stylized Compact Vehicle, ARTEL_3D_STUDIO (CC BY 4.0) : https://sketchfab.com/3d-models/mini-car-stylized-compact-vehicle-193415be3f8e4350b89256ca76e6fc10
 
-Note : dans cette première passe, la Saetta (`super`) garde son modèle d'origine (modèle à part dans `game.js`) ; `super.glb` peut déjà être déposé.
+État au 15 décembre 2026 :
+- Déposés et branchés : `super`, `sport`, `coupe`, `sedan2`, `cross`, `hatch2`, `suv`, `pickup` (Kenney, CC0). Les GLB utilisent `Textures/colormap.png` : garde ce dossier à côté.
+- Manquants : `muscle.glb` et `city.glb` (Sketchfab, compte requis). Ces deux voitures gardent leur modèle d'origine.
+- Saetta : le GLB remplace sa carrosserie et ses roues en vue extérieure ; en vue cockpit / capot, le modèle d'origine revient (volant, écran). Les bosses de collision ne s'affichent pas sur le GLB de la Saetta.
+- Réglage par voiture : `CarModels.CFG[type]` dans `car-models.js` (`yaw`, `flip`, `sy` pour aplatir la hauteur, `paintHint`).
