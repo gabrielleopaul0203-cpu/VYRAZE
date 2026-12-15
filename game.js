@@ -7426,6 +7426,9 @@ function poseHuman2(cr, slot, app, P) {
   }
   // chute physique : la racine est placée pour que le bassin suive le corps projeté (orientation libre)
   const RG = P.rag, ru = RG ? (RG.ph === 'getup' ? smooth(0, 1, RG.u) : 0) : 1, rk = 1 - ru, rAir = RG && RG.ph === 'air' ? 1 : 0;
+  const airK = (P.air || 0) * (RG ? 0 : 1), landK = RG ? 0 : (P.land || 0), vyK = P.vy || 0;   // v70 : saut / chute / réception
+  if (landK > 0) hipY -= 0.3 * landK;
+  const sprK = walking ? smooth(4.6, 6.4, P.speed) : 0;   // v70 : sprint : buste plus penché, bras qui pompent
   if (RG) {
     _rgPa.set(0, hipY + rig.hipDY, rig.hipDZ).multiplyScalar(s);
     _hq2.setFromAxisAngle(_hv2.set(0, 1, 0), P.yaw);
@@ -7440,7 +7443,7 @@ function poseHuman2(cr, slot, app, P) {
   rig.O[iH].setFromEuler(_he.set(0.08 * rf, twist * (0.85 + 0.3 * (app.hipK || 1) - 0.3), sway * 0.5 + obl + (P.bank || 0) * 0.5 + shI * 0.05, 'YXZ'));
   rig.P[iH].set(sway * 0.4, hipY + rig.hipDY, rig.hipDZ);
   // buste, cou, tête
-  const lean = cw * 0.55 + (walking ? lerp(0.035 * wv, 0.16, rf) : 0) + (app.posture || 0) + (P.lean || 0) + (app.elder ? 0.09 : 0) + (sitting ? -0.06 : 0) + (P.mode === 'text' ? 0.06 : 0);
+  const lean = cw * 0.55 + (walking ? lerp(0.035 * wv, 0.16, rf) : 0) + (app.posture || 0) + (P.lean || 0) + 0.12 * sprK + 0.28 * landK - 0.05 * airK + (app.elder ? 0.09 : 0) + (sitting ? -0.06 : 0) + (P.mode === 'text' ? 0.06 : 0);
   const breathe = Math.sin(P.t * 1.6) * 0.012;
   hSet(rig, HB.spine, rig.O[iH], lean * 0.4 - 0.04 * rf, -twist * 0.7, -sway * 0.3 + (P.bank || 0) * 0.3 - shI * 0.04);
   hSet(rig, HB.chest, rig.O[HB.spine], lean * 0.6 - 0.04 * rf - breathe, -twist * 0.9, -sway * 0.3 - obl * 1.2);
@@ -7473,6 +7476,10 @@ function poseHuman2(cr, slot, app, P) {
       const tR = rAir ? tA : (k === 0 ? RG.t1 : RG.t2), kR = rAir ? kA : (k === 0 ? RG.k1 : RG.k2);
       thigh = lerp(tR, thigh, ru); knee = lerp(kR, knee, ru); splay = (k === 0 ? RG.sp1 : RG.sp2) * rk + 0.1 * rAir;
     }
+    if (airK > 0.01) {   // v70 : en l'air : montée = genou avant levé, jambe arrière repliée ; descente = jambes tendues vers l'avant pour amortir
+      const fl = smooth(0.4, -2.2, vyK), tA = lerp(k === 0 ? 1.05 : 0.3, 0.55 + 0.1 * (k === 0 ? 1 : 0), fl), kA = lerp(k === 0 ? 1.7 : 0.95, 0.35, fl);
+      thigh = lerp(thigh, tA, airK); knee = lerp(knee, kA, airK);
+    }
     hSet(rig, HB['thigh.' + sd], rig.O[iH], -thigh, sg * 0.04, sg * ((sitting ? 0.07 : 0.025) + splay));
     hSet(rig, HB['shin.' + sd], rig.O[HB['thigh.' + sd]], knee, 0, 0);
     hSet(rig, HB['foot.' + sd], rig.O[HB['shin.' + sd]], (thigh - knee) + roll * 0.9, 0, -sg * 0.025);
@@ -7486,7 +7493,7 @@ function poseHuman2(cr, slot, app, P) {
     if (walking) {
       const opp = k === 0 ? fR : fL, sw = opp.z / (gl.L / 2);
       // v33 : marche — bras relâchés qui balancent depuis l'épaule, coude qui se plie en avant ; course — coudes à 90°, mains à hauteur de poitrine, retour plus ample vers l'arrière
-      const swW = 0.36 * (app.swing || 1) * wv * Math.min(1.25, 0.75 + P.speed * 0.2), swR = sw > 0 ? 0.42 : 0.66;
+      const swW = 0.36 * (app.swing || 1) * wv * Math.min(1.25, 0.75 + P.speed * 0.2), swR = (sw > 0 ? 0.42 : 0.66) * (1 + 0.3 * sprK);
       sh = lerp(swW * sw * (sw > 0 ? 1 : 0.85), swR * sw, rf) + lerp(0.03, 0.05, rf);
       el = lerp(0.2 + 0.42 * Math.max(0, sw) * wv + 0.06 * wv, 1.42 + 0.14 * sw, rf);
       ab = lerp(0.16, 0.13, rf); tw = lerp(0, -0.18, rf); curl = lerp(0.45, 1.2, rf);
@@ -7499,6 +7506,8 @@ function poseHuman2(cr, slot, app, P) {
       else if (dSt === 2) { sh = 0.35 + 0.35 * Math.sin(ph2 / 2); el = 0.9 + 0.3 * Math.sin(ph2); ab = 0.45 + 0.15 * Math.sin(beat / 2); curl = 0.6; }
       else { sh = k === 1 ? 2.6 + 0.2 * Math.sin(beat) : 0.6 + 0.3 * Math.sin(ph2); el = k === 1 ? 0.3 : 1.4; ab = 0.3; curl = k === 1 ? 1.1 : 0.6; }
     }
+    if (airK > 0.01) { const fl = smooth(0.4, -2.2, vyK); sh = lerp(sh, lerp(1.0, 0.5, fl), airK); ab = lerp(ab, 0.6 + 0.2 * fl, airK); el = lerp(el, 0.7, airK); }   // v70 : bras levés au saut, écartés pour l'équilibre en descente
+    if (landK > 0.01) { sh = lerp(sh, 0.5, landK * 0.6); el = lerp(el, 0.9, landK * 0.5); }
     if (RG) {   // bras qui battent pendant la projection, écartés au sol
       const shR = rAir ? Math.sin(RG.t * 3.8 + RG.seed + k * 1.7) * 0.8 : (k === 0 ? RG.s1 : RG.s2), abR = rAir ? 0.95 + 0.3 * Math.sin(RG.t * 3.2 + k) : (k === 0 ? RG.a1 : RG.a2), elR = rAir ? 0.45 + 0.25 * Math.sin(RG.t * 3.5 + k * 2) : (k === 0 ? RG.e1 : RG.e2);
       sh = lerp(shR, sh, ru); ab = lerp(abR, ab, ru); el = lerp(elR, el, ru); curl = lerp(0.3, curl, ru);
@@ -16663,18 +16672,21 @@ const Foot = {
     // réactions du corps : penché en avant à l'accélération, en arrière au freinage, incliné dans les virages
     if (dt > 0) { const acc = (this.spd - prev) / dt, yr = wrapAngle(this.yaw - (this._py === undefined ? this.yaw : this._py)) / dt; this._py = this.yaw;
       P.lean = lerp(P.lean || 0, clamp(acc * 0.035, -0.12, 0.16), damp(6, dt)); P.bank = lerp(P.bank || 0, clamp(-yr * this.spd * 0.03, -0.18, 0.18), damp(6, dt)); }
+    if (typeof FootPlus !== 'undefined') FootPlus.pose(this, P, dt);   // v70 : saut, réception, sprint
     poseHuman(this.crowd, 0, this.app, P); this.crowd.commit();
   },
   colTmp: [],
   stam: 100, exhausted: false,
   move(dt, mx, mz, run, camYaw, colliders, extraBodies) {
     const len = Math.hypot(mx, mz);
-    // v47 : endurance : la course vide la jauge (≈ 8 s), la marche et l'arrêt la remplissent ; à bout de souffle, on marche
+    // v70 : la COURSE (Maj) est illimitée (≈ 15 km/h) ; le SPRINT (Maj Maj, ou bouton Sprint) est bien plus rapide (≈ 23 km/h) mais vide l'endurance (≈ 6 s) ; à bout de souffle, on revient à la course
     const LF = typeof Life !== 'undefined' ? Life : null;
-    if (run && len > 0.3 && !this.exhausted) { this.stam = Math.max(0, this.stam - dt * 12.5 * (LF ? LF.drainMul() : 1)); if (this.stam <= 0) { this.exhausted = true; if (typeof UIHooks !== 'undefined') UIHooks.toast('À bout de souffle'); } }
-    else { this.stam = Math.min(100, this.stam + dt * (len > 0.3 ? 9 : 17) * (LF ? LF.regenMul() : 1)); if (this.exhausted && this.stam > 35) this.exhausted = false; }
-    const canRun = run && !this.exhausted;
-    const sp = this.aimSlow ? 1.5 : canRun ? lerp(3.3, 4.6, clamp(this.stam / 30, 0, 1)) * (LF ? LF.speedMul() : 1) : 1.9;   // course soutenue réaliste (≈ 16,5 km/h), qui faiblit en fin de jauge ; en visée : pas lents
+    const sprinting = !!this.sprintWant && len > 0.3 && !this.exhausted && !this.aimSlow;
+    if (sprinting) { this.stam = Math.max(0, this.stam - dt * 16 * (LF ? LF.drainMul() : 1)); if (this.stam <= 0) { this.exhausted = true; if (typeof UIHooks !== 'undefined') UIHooks.toast('À bout de souffle : tu reprends la course'); } }
+    else { this.stam = Math.min(100, this.stam + dt * (len > 0.3 ? 8 : 17) * (LF ? LF.regenMul() : 1)); if (this.exhausted && this.stam > 35) this.exhausted = false; }
+    this.sprinting = sprinting;
+    const canRun = (run || this.sprintWant) && !this.aimSlow;
+    const sp = this.aimSlow ? 1.5 : sprinting ? lerp(5.2, 6.4, clamp(this.stam / 30, 0, 1)) * (LF ? LF.speedMul() : 1) : canRun ? 4.2 * (LF ? LF.speedMul() : 1) : 1.9;   // marche 1,9 m/s · course 4,2 m/s (illimitée) · sprint jusqu'à 6,4 m/s (endurance) ; en visée : pas lents
     let tvx = 0, tvz = 0;
     if (len > 0.08) {
       const k = Math.min(1, len);
@@ -21625,7 +21637,7 @@ const Game = {
       Collide.query(F.pos.x, F.pos.z, 2, _cq);
       if (!this.updateEntering(dt)) F.move(dt, In.mx, In.my, In.run, Cam.footYaw + Cam.orbit, _cq, [v, ...Traffic.cars.filter(c => Math.abs(c.pos.x - F.pos.x) < 8 && Math.abs(c.pos.z - F.pos.z) < 8)]);
       const gh = World.heightAt(F.pos.x, F.pos.z);
-      F.pos.y = lerp(F.pos.y, gh, damp(18, dt));
+      if (!(typeof FootPlus !== 'undefined' && FootPlus.outdoor(F, gh, dt))) F.pos.y = lerp(F.pos.y, gh, damp(18, dt));   // v70 : saut, chute et réception (foot-plus.js)
       F.model.position.copy(F.pos); F.model.rotation.set(0, F.yaw, 0);
       if (F.rag) { F.model.position.set(0, 0, 0); F.model.rotation.set(0, 0, 0); }   // corps au sol : pose en coordonnées du monde
     } else if (this.mode === 'interior') {
@@ -28458,7 +28470,7 @@ const Online = {
     const type = (car && car.type) || 'super', col = car && car.mm && car.mm.u ? car.mm.u.uPaint.value.getHex() : (PAINTS[G.paint] || PAINTS[0]).hex;
     const W = Weapons.cur && WEAPONS[Weapons.cur];
     return [m, +p.x.toFixed(2), +(p.y || 0).toFixed(2), +p.z.toFixed(2), +yaw.toFixed(3), +(m === 1 ? v.speed || Math.hypot(v.vel.x, v.vel.z) : Foot.speed || 0).toFixed(2),
-      type, col, W && !W.melee ? Weapons.cur : '', Foot.aim ? 1 : 0, Math.round(Weapons.hp), Weapons.downT ? 1 : 0];
+      type, col, W && !W.melee ? Weapons.cur : '', Foot.aim ? 1 : 0, Math.round(Weapons.hp), Weapons.downT ? 1 : 0, m === 0 && Foot.air ? (Foot.jv > 0 ? 1 : 2) : 0];   // [12] : 0 au sol, 1 saut (montée), 2 chute
   },
   sendState(force) {
     const R = this.room; if (!R || typeof Game === 'undefined' || !Game.player) return;
@@ -28486,6 +28498,7 @@ const Online = {
       if (r.pres === pr) continue;
       if (pr.ride === this.me && (!r.pres || r.pres.ride !== this.me)) { this.sys(String(pr.n || 'Un joueur') + ' monte avec toi'); }
       if (r.pres && r.pres.ride === this.me && pr.ride !== this.me) this.sys(String(pr.n || 'Un joueur') + ' est descendu');
+      if (typeof NetPlus !== 'undefined') NetPlus.onState(r, pr.s);
       r.pres = pr; r.name = String(pr.n || 'Joueur').slice(0, 24); r.lv = +pr.lv || 1; r.host = !!pr.host; r.st = pr.s; r.seen = performance.now();
       if (typeof Party !== 'undefined') Party.syncFrom(r);
       if (r.host && typeof WorldCfg !== 'undefined') WorldCfg.fromHost(pr.w);
@@ -28584,16 +28597,16 @@ const Online = {
   },
   update(dt, G) {
     if (!this.on) return;
-    this.tSend -= dt; if (this.tSend <= 0) { this.tSend = 0.1; this.sendState(); }
+    this.tSend -= dt; if (this.tSend <= 0) { this.tSend = 0.05; this.sendState(); }   // v70 : 20 envois par seconde (avant : 10), lissage dans foot-plus.js
     if (!this.crowd) this.init3D(); const R3 = !!this.crowd;   // sans rendu (tests) : positions suivies quand même
     const now = performance.now();
     for (const r of this.remotes.values()) {
       const s = r.st; if (!s) continue;
-      const m = s[0], tx = s[1], ty = s[2], tz = s[3];
+      const m = s[0], T3 = (typeof NetPlus !== 'undefined' ? NetPlus.target(r, s) : s), tx = T3[1], ty = T3[2], tz = T3[3];
       // lissage vers l'état reçu (+ un peu d'anticipation avec la vitesse)
       const far = Math.hypot(tx - r.pos.x, tz - r.pos.z) > 25;
-      if (far) r.pos.set(tx, ty, tz); else { const k = damp(10, dt); r.pos.x = lerp(r.pos.x, tx, k); r.pos.y = lerp(r.pos.y, ty, k); r.pos.z = lerp(r.pos.z, tz, k); }
-      r.yaw = far ? s[4] : lerpAngle(r.yaw, s[4], damp(10, dt));
+      if (far) r.pos.set(tx, ty, tz); else { const k = damp(typeof NetPlus !== 'undefined' ? NetPlus.rate : 10, dt); r.pos.x = lerp(r.pos.x, tx, k); r.pos.y = lerp(r.pos.y, ty, k); r.pos.z = lerp(r.pos.z, tz, k); }
+      r.yaw = far ? s[4] : lerpAngle(r.yaw, s[4], damp(typeof NetPlus !== 'undefined' ? NetPlus.rate : 10, dt));
       const inside = m === 2 || m === 4, inCar = m === 1, stale = false;   // un joueur immobile ne renvoie rien : il reste affiché jusqu'à son départ (« left »)
       // voiture
       if (R3 && inCar && !stale) {
@@ -28608,7 +28621,7 @@ const Online = {
           const P = r.P, spd = +s[5] || 0, gun = s[8] && WEAPONS[s[8]];
           r.phase += dt * gaitRate(spd, r.app.height, r.app.stride);
           r.app.armed = !!gun; r.app.gunOut = !!gun; r.app.gunLong = gun && gun.long ? gun.long : 0;
-          Object.assign(P, { x: r.pos.x, y: r.pos.y, z: r.pos.z, yaw: r.yaw, fall: s[11] ? 1 : 0, phase: r.phase, speed: spd, mode: spd > 0.06 && !s[11] ? 'walk' : 'idle', aim: s[9] && gun ? 1 : 0, draw: gun ? 1 : 0, hands: 0, rag: null }); P.t += dt;
+          Object.assign(P, { x: r.pos.x, y: r.pos.y, z: r.pos.z, yaw: r.yaw, fall: s[11] ? 1 : 0, phase: r.phase, speed: spd, mode: spd > 0.06 && !s[11] ? 'walk' : 'idle', aim: s[9] && gun ? 1 : 0, draw: gun ? 1 : 0, hands: 0, rag: null, air: lerp(P.air || 0, s[12] ? 1 : 0, damp(14, dt)), vy: s[12] === 1 ? 3 : s[12] === 2 ? -3 : 0, land: 0 }); P.t += dt;
           poseHuman(this.crowd, r.slot, r.app, P);
         }
       } else if (r.slot >= 0) { this.crowd.release(r.slot); r.slot = -1; }

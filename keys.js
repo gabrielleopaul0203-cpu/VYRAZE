@@ -32,7 +32,9 @@ const Keys = {
     return [
       ['À pied', [
         [this.caps(mv) + '<em>ou</em>' + this.caps(['↑', '←', '↓', '→']), 'Marcher'],
-        [this.cap('Maj'), 'Courir'],
+        [this.cap('Maj'), 'Courir (illimité)'],
+        [this.cap('Maj') + this.cap('Maj'), 'Sprint : double appui puis maintenir (vide l\'endurance)'],
+        [this.cap('Espace'), 'Sauter'],
         [this.cap(L('KeyE')), 'Action : monter dans ta voiture, entrer, acheter, mission'],
         [this.cap(L('KeyF')), 'Monter / descendre d\'un véhicule'],
         [this.cap('X') + this.cap('Tab'), 'Changer d\'arme · roue des armes'],
@@ -76,7 +78,7 @@ const Keys = {
   barItems(mode) {
     const L = (c) => this.label(c), mv = this.move();
     if (mode === 'car') return [[this.caps(mv), 'Conduire'], [this.cap('Espace'), 'Frein à main'], [this.cap(L('KeyC')), 'Caméra'], [this.cap(L('KeyF')), 'Descendre'], [this.cap(L('KeyH')), 'Klaxon'], [this.cap('M'), 'Carte'], [this.cap('Échap'), 'Menu']];
-    if (mode === 'foot' || mode === 'interior') return [[this.caps(mv), 'Marcher'], [this.cap('Maj'), 'Courir'], [this.cap(L('KeyE')), 'Action · monter en voiture'], [this.cap(L('KeyF')), 'Véhicule'], [this.cap('Tab'), 'Armes'], [this.cap('M'), 'Carte'], [this.cap('Échap'), 'Menu']];
+    if (mode === 'foot' || mode === 'interior') return [[this.caps(mv), 'Marcher'], [this.cap('Maj'), 'Courir'], [this.cap('Maj') + this.cap('Maj'), 'Sprint'], [this.cap('Espace'), 'Sauter'], [this.cap(L('KeyE')), 'Action · monter en voiture'], [this.cap(L('KeyF')), 'Véhicule'], [this.cap('Tab'), 'Armes'], [this.cap('M'), 'Carte'], [this.cap('Échap'), 'Menu']];
     return null;
   },
   bar() {
