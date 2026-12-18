@@ -1,0 +1,22 @@
+/* weapons-plus.css — affichage des munitions */
+#gunhud{display:none!important}
+#wp-hud{position:fixed;z-index:11;top:calc(150px + env(safe-area-inset-top,0px));right:calc(18px + env(safe-area-inset-right,0px));display:none;align-items:center;gap:10px;min-width:176px;padding:9px 12px;border-radius:12px;background:rgba(10,13,18,.72);border:1px solid rgba(255,255,255,.16);color:#f2f0ea;font-family:Inter,system-ui,sans-serif;pointer-events:none;backdrop-filter:blur(5px)}
+body.inmission #wp-hud{top:auto;bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+#wp-hud .wp-ico{width:46px;height:31px;flex:none;fill:#f2f0ea;opacity:.9}
+#wp-hud .wp-main{flex:1;min-width:0}
+#wp-hud .wp-name{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wp-hud .wp-ammo{display:flex;align-items:baseline;gap:6px;margin-top:1px}
+#wp-hud .wp-clip{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;min-width:1.4ch}
+#wp-hud .wp-res{font-size:14px;font-weight:600;opacity:.65;font-variant-numeric:tabular-nums}
+#wp-hud .wp-pips{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px;max-width:132px}
+#wp-hud .wp-pips i{width:9px;height:4px;border-radius:2px;background:rgba(255,255,255,.18)}
+#wp-hud .wp-pips i.on{background:#ffd34a}
+#wp-hud .wp-rel{height:4px;margin-top:5px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;opacity:0;transition:opacity .15s}
+#wp-hud .wp-rel u{display:block;height:100%;width:0;background:#7fd0ff}
+#wp-hud.rel .wp-rel{opacity:1}#wp-hud.rel .wp-clip{opacity:.55}
+#wp-hud.low{border-color:#ff9a3a}#wp-hud.low .wp-clip{color:#ffa94a}
+#wp-hud.empty{border-color:#ff4a3a}#wp-hud.empty .wp-clip,#wp-hud.empty .wp-res{color:#ff6a58}
+#wp-hud .wp-btn{pointer-events:auto;flex:none;width:34px;height:34px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font:800 14px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#wp-hud.melee .wp-btn{display:none}
+@media (hover:hover) and (pointer:fine){#wp-hud .wp-btn{pointer-events:none}}
+@media (max-width:700px){#wp-hud{min-width:150px;padding:7px 9px}#wp-hud .wp-clip{font-size:24px}#wp-hud .wp-ico{width:38px}}
