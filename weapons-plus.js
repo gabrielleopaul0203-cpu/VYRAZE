@@ -116,7 +116,7 @@
     build(); const d = WP.el; if (!d) return;
     const k = Weapons.cur, W = k && WEAPONS[k];
     if (!W || (Game.mode !== 'foot' && Game.mode !== 'interior' && Game.mode !== 'car')) { if (d.style.display !== 'none') d.style.display = 'none'; return; }
-    if (d.style.display !== 'block') d.style.display = 'block';
+    if (d.style.display !== 'flex') d.style.display = 'flex';
     const q = (s) => d.querySelector(s);
     if (WP._k !== k) {
       WP._k = k; q('.wp-name').textContent = W.name; q('.wp-ico').innerHTML = ICON[k] || ICON.pistol;

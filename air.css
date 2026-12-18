@@ -22,3 +22,13 @@
 #air-fire{position:fixed;right:22px;bottom:150px;z-index:40;display:none;width:84px;height:84px;border-radius:50%;border:2px solid rgba(255,120,90,.9);background:rgba(190,40,24,.55);color:#fff;font:800 15px system-ui,Arial,sans-serif;letter-spacing:.08em;touch-action:none;-webkit-tap-highlight-color:transparent}
 #air-fire:active{background:rgba(255,90,60,.85)}
 @media (max-width:700px){#air-hud{bottom:8px;min-width:0;width:calc(100vw - 150px);left:10px;transform:none;padding:7px 9px}#air-hud .ah-big b{font-size:20px}#air-radar{width:92px;height:92px;top:96px;transform:none}#air-help{top:70px;left:8px}}
+/* ---- tactile : on évite les boutons du jeu (manette à gauche, pédales à droite) ---- */
+@media (pointer:coarse){
+  #air-hud{left:190px;right:auto;bottom:8px;transform:none;width:250px;min-width:0;max-width:none;padding:6px 10px 6px}
+  #air-hud .ah-row{margin-bottom:3px;gap:8px}#air-hud .ah-big b{font-size:19px}
+  #air-hud .ah-bars{gap:6px;margin-bottom:3px}#air-hud .ah-line{font-size:10px}
+  #air-radar{left:150px;right:auto;top:14px;width:84px;height:84px;transform:none}
+  #air-fire{right:auto;left:454px;bottom:18px;width:78px;height:78px}
+  #air-help{left:14px;top:150px;width:236px;padding:9px 11px;font-size:11.5px;line-height:1.4}
+  #air-help ol{display:none}
+}

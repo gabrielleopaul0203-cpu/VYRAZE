@@ -20,3 +20,9 @@ body.inmission #wp-hud{top:auto;bottom:calc(150px + env(safe-area-inset-bottom,0
 #wp-hud.melee .wp-btn{display:none}
 @media (hover:hover) and (pointer:fine){#wp-hud .wp-btn{pointer-events:none}}
 @media (max-width:700px){#wp-hud{min-width:150px;padding:7px 9px}#wp-hud .wp-clip{font-size:24px}#wp-hud .wp-ico{width:38px}}
+/* ---- tactile : en bas au centre, entre la manette et les boutons ---- */
+@media (pointer:coarse){
+  #wp-hud,body.inmission #wp-hud{top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:200px;right:auto;min-width:0;width:232px;gap:8px;padding:6px 8px}
+  #wp-hud .wp-ico{width:34px;height:24px}#wp-hud .wp-clip{font-size:24px}#wp-hud .wp-pips{display:none!important}
+  #wp-hud .wp-btn{width:46px;height:46px;font-size:16px}
+}
