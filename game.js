@@ -27373,7 +27373,7 @@ const Pilot = {
     const alpha = V > 2 ? Math.atan2(-vu, Math.max(0.5, vf)) : 0, beta = V > 2 ? Math.atan2(vr, Math.max(0.5, vf)) : 0;
     // aérodynamique : portance (décrochage au-delà de 15°), traînée induite, train sorti
     const aS = 0.27, CL = alpha < aS ? 0.28 + 5.0 * alpha : Math.max(0.2, 0.28 + 5.0 * aS - (alpha - aS) * 6);
-    const q0 = 0.5 * rho * V * V, Lf = q0 * S * CL, CD = (c.type === 'light' ? 0.034 : 0.026) + 0.045 * CL * CL + (c.gear > 0.5 ? 0.015 : 0);
+    const q0 = 0.5 * rho * V * V, Lf = q0 * S * CL, CD = (T.cd0 || (c.type === 'light' ? 0.034 : 0.026)) + 0.045 * CL * CL + (c.gear > 0.5 ? 0.015 : 0);
     c.stall = alpha > aS && !c.onGround ? 1 : 0;
     const F = _pv4.set(0, -GRAV * m, 0);
     if (V > 0.5) {
@@ -27406,7 +27406,7 @@ const Pilot = {
     c.onGround = c.pos.y <= gy2 + 0.08;
     // rotation : vitesses angulaires visées selon les commandes et l'efficacité des gouvernes
     const vs = Math.sqrt(2 * m * GRAV / (rho * S * 1.5)), auth = clamp(V / vs, 0.05, 1.4);
-    const Pmax = c.type === 'light' ? 0.75 : c.type === 'biz' ? 0.55 : 0.45, Rmax = c.type === 'light' ? 1.6 : c.type === 'biz' ? 1.3 : 0.9;
+    const Pmax = T.pmax || (c.type === 'light' ? 0.75 : c.type === 'biz' ? 0.55 : 0.45), Rmax = T.rmax || (c.type === 'light' ? 1.6 : c.type === 'biz' ? 1.3 : 0.9);
     let qCmd = pitchIn * Pmax * auth - (c.onGround ? 0 : 3.5 * (alpha - 0.05) * auth), pCmd = rollIn * Rmax * auth, rCmd = (c.onGround ? 0 : 2.2 * beta * auth);
     if (c.onGround) {
       const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
