@@ -327,7 +327,7 @@
       this.help.style.display = this.helpT > 0 ? 'block' : 'none';
       if (this.helpT > 0) {
         this.helpT -= 1 / 60;
-        const t = IS_TOUCH ? ['Gaz : pédale (maintenir)', 'Manette : tangage et roulis', 'Frein au sol : pédale de frein', fighter ? 'Bouton TIR : canon' : ''] : ['<b>Maj</b> gaz + · <b>Ctrl</b> gaz −', '<b>Z</b>/<b>S</b> tangage (S = cabrer, Z = piquer)', '<b>Q</b>/<b>D</b> roulis', '<b>Espace</b> ' + (fighter ? 'canon (en vol) · freins (au sol)' : 'freins (au sol)'), '<b>C</b> caméra · <b>E</b> descendre (à l\'arrêt) · <b>F1</b> cette aide'];
+        const t = IS_TOUCH ? ['Gaz : pédale (maintenir)', 'Manette : tangage et roulis', 'Frein au sol : pédale de frein', fighter ? 'Bouton TIR : canon' : ''] : ['<b>Maj</b> gaz + · <b>Ctrl</b> gaz −', '<b>Z</b>/<b>S</b> tangage (S = cabrer, Z = piquer)', '<b>Q</b>/<b>D</b> roulis', '<b>Espace</b> ' + (fighter ? 'canon (en vol) · freins (au sol)' : 'freins (au sol)'), '<b>C</b> caméra · <b>F</b> sortir (à l\'arrêt) · <b>F1</b> cette aide'];
         const k = '<h4>' + (fighter ? 'AVION DE CHASSE' : 'PILOTAGE') + '</h4><ol><li>Pleins gaz, reste dans l\'axe de la piste</li><li>À ' + Math.round(c.T.vr * 3.6 * 0.95) + ' km/h : tire doucement (S)</li><li>Une fois en l\'air, le train rentre tout seul</li><li>Atterrissage : gaz à 20 %, train sorti, descente douce (moins de 7 m/s)</li></ol><p>' + t.filter(Boolean).join('<br>') + '</p>';
         if (this.help._k !== k) { this.help.innerHTML = k; this.help._k = k; }
       }
